@@ -1,0 +1,22 @@
+{
+  "name": "NOUH-TECH SERVICE",
+  "short_name": "NOUH-TECH",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#F3F7F4",
+  "theme_color": "#F3F7F4",
+  "icons": [
+    {
+      "src": "/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

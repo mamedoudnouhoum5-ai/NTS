@@ -1,0 +1,2 @@
+/* Compatibilité : les écrans d'authentification utilisent désormais style.css. */
+.auth-card{backdrop-filter:blur(18px)}
