@@ -543,15 +543,21 @@
   async function loadMotion() {
     const needsMotion = Boolean($('[data-nt-three-scene]') || ['/', '/index.html'].includes(location.pathname));
     if (!needsMotion) return;
-    try {
-      const module = await import('/assets/v611-motion.js');
+    const installMotion = (module) => {
       state.motion = module.default || window.NTMotion || null;
       window.NTMotion = state.motion || window.NTMotion;
       window.NTMotion?.initReveal?.();
       window.NTMotion?.initPageTransitions?.();
       $$('[data-nt-three-scene]').forEach((element) => window.NTMotion?.initScene?.(element));
+    };
+    try {
+      installMotion(await import('/assets/v611-motion.bundle.js'));
     } catch (_) {
-      document.documentElement.classList.add('nt-motion-fallback');
+      try {
+        installMotion(await import('/assets/v611-motion.js'));
+      } catch (_) {
+        document.documentElement.classList.add('nt-motion-fallback');
+      }
     }
   }
 

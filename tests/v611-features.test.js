@@ -168,5 +168,6 @@ test('le runtime de repli V6.1.1 évite une 404 si le bundle GSAP/Three.js n’e
   assert.match(ui, /import\('\/assets\/v611-motion\.js'\)/);
   assert.match(fallback, /export default window\.NTMotion/);
   assert.match(fallback, /nt-three-fallback/);
-  assert.match(read('scripts/build-frontend.js'), /public.*assets.*v611-motion\.js|v611-motion\.js/);
+  assert.match(ui, /import\('\/assets\/v611-motion\.bundle\.js'\)/);
+  assert.match(read('scripts/build-frontend.js'), /v611-motion\.bundle\.js/);
 });
