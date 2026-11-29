@@ -27,7 +27,7 @@
     "helmet": "^8.1.0",
     "nodemailer": "^10.5.0",
     "redis": "^4.7.0",
-    "sqlite3": "^5.1.7"
+    "sqlite3": "6.0.1"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
