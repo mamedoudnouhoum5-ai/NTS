@@ -2,7 +2,13 @@
 
 // Express 4 ne transmet pas les erreurs des handlers async au middleware d'erreurs :
 // la requête reste sans réponse et, selon le cas, le processus peut s'arrêter.
-// Ce correctif fait passer toute promesse rejetée par next(err) -> gestionnaire d'erreurs de server.js.
+// Express 5 transmet nativement les promesses rejetées ; ses modules internes ne
+// doivent donc pas être importés ici.
+const expressVersion = require('express/package.json').version;
+const expressMajor = Number.parseInt(expressVersion.split('.')[0], 10);
+
+if (expressMajor >= 5) return;
+
 const Layer = require('express/lib/router/layer');
 
 if (!Layer.prototype.__asyncErrorsPatched) {
