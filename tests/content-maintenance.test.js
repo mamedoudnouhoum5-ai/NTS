@@ -8,14 +8,15 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
 
-test('la vidéo canonique est unique et utilisée par les pages publiques', () => {
-  assert.equal(fs.existsSync(path.join(root, 'public/videos/pub.mp4')), true);
+test('la vidéo promotionnelle supprimée ne reste ni stockée ni référencée', () => {
+  assert.equal(fs.existsSync(path.join(root, 'public/videos/pub.mp4')), false);
   assert.equal(fs.existsSync(path.join(root, 'public/videos/pub1.mp4')), false);
   const index = read('public/index.html');
   const portfolio = read('public/realisations.html');
-  assert.equal((index.match(/\/videos\/pub\.mp4/g) || []).length, 1);
-  assert.equal(portfolio.includes('/videos/pub.mp4'), true);
-  for (const html of [index, portfolio]) assert.equal(html.includes('/videos/pub1.mp4'), false);
+  for (const html of [index, portfolio]) {
+    assert.equal(html.includes('/videos/pub.mp4'), false);
+    assert.equal(html.includes('/videos/pub1.mp4'), false);
+  }
 });
 
 test('un sitemap XML physique contient uniquement les URL publiques prévues', () => {
