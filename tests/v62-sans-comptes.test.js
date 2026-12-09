@@ -67,6 +67,20 @@ test('la galerie a deux blocs, photos et vidéos, et un formulaire de commentair
   assert.match(html, /id="comment-form"/);
 });
 
+test('Multer reste corrigé et les champs d’upload sont bornés', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  const admin = read('server/routes/admin.js');
+  assert.match(pkg.dependencies.multer, /^\^2\.5\.0$/);
+  assert.match(lock.packages['node_modules/multer'].version, /^2\.5\.0$/);
+  assert.match(admin, /fieldSize:\s*2048/);
+  assert.match(admin, /files:\s*1/);
+  assert.match(admin, /fields:\s*2/);
+  assert.match(admin, /parts:\s*3/);
+  assert.match(admin, /fieldNestingDepth:\s*0/);
+  assert.match(admin, /fieldArrayIndexLimit:\s*0/);
+});
+
 test('les identifiants clients commencent par NTS et sont aléatoires', () => {
   const { newClientCode, newTrackingCode } = require('../server/utils/codes');
   const { normalizeClientCode } = require('../server/utils/validation');

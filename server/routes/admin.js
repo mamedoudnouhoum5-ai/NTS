@@ -11,7 +11,7 @@ const { sendNotification } = require('../services/email');
 
 const router = express.Router();
 router.use(requireOwner);
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, fieldSize: 2048, files: 1, fields: 2, parts: 3, fieldNestingDepth: 0, fieldArrayIndexLimit: 0 } });
 const uploadOne = (req, res, next) => upload.single('file')(req, res, err => {
   if (!err) return next();
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Fichier trop lourd (50 Mo maximum).' });
