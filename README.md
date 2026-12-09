@@ -7,11 +7,20 @@ Site Express + Supabase (PostgreSQL et stockage de fichiers).
 - **Galerie** publique : blocs Photos et Vidéos, alimentés depuis le panel (50 Mo max par fichier ; JPG, PNG, WebP, MP4, WebM).
 - **Commentaires** : publiés seulement après validation du propriétaire.
 
-## Installation (Termux)
+## Supabase
+
+Le projet Supabase `NTS` est configuré avec le schéma versionné dans `supabase/migrations/20261209084100_initial_schema.sql` : tables, index, contraintes, fonction de limitation de débit, RLS sans accès direct pour `anon`/`authenticated` et bucket public en lecture `gallery` (écriture réservée au serveur). Le fichier `.env.example` pointe vers ce projet ; il ne contient aucune clé secrète.
+
+Pour initialiser un autre projet Supabase, appliquer cette migration avec la CLI Supabase (`supabase link --project-ref <ref>` puis `supabase db push`) ou via le SQL Editor. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` côté navigateur, dans Git ou dans un ZIP.
+
+Supabase fournit la base PostgreSQL et le stockage, mais n’héberge pas ce serveur Express : le site doit tourner sur un hébergeur Node.js (le Blueprint Render `render.yaml` est fourni).
+
+## Installation locale
 
 ```bash
 pkg install nodejs git
-cd NTS-V6.1.2/service-final
+git clone https://github.com/mamedoudnouhoum5-ai/NTS.git
+cd NTS
 npm install
 cp .env.example .env
 nano .env        # renseigner SUPABASE_SERVICE_ROLE_KEY (voir ci-dessous)
