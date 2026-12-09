@@ -105,9 +105,9 @@
     { label: 'Accueil', href: '/index.html', icon: 'home', group: 'main' },
     { label: 'Services', href: '/services1.html', icon: 'services', group: 'main' },
     { label: 'Demande de service', href: '/demande.html', icon: 'request', group: 'main' },
-    { label: 'Mes demandes', href: '/mes-demandes.html', icon: 'list', group: 'account', auth: 'user-only' },
+    { label: 'Mes demandes', href: '/mes-demandes.html', icon: 'list', group: 'account' },
     { label: 'Suivre une demande', href: '/suivre-ma-demande.html', icon: 'route', group: 'account' },
-    { label: 'Mon profil', href: '/profil.html', icon: 'profile', group: 'account' },
+    { label: 'Galerie', href: '/galerie.html', icon: 'image', group: 'discover' },
     { label: 'Réalisations', href: '/realisations.html', icon: 'image', group: 'discover' },
     { label: 'Comment ça marche', href: '/comment-ca-marche.html', icon: 'help', group: 'discover' },
     { label: 'FAQ', href: '/faq.html', icon: 'help', group: 'discover' },
@@ -115,9 +115,7 @@
     { label: 'Ressources', href: '/ressources.html', icon: 'book', group: 'discover' },
     { label: 'À propos', href: '/a-propos.html', icon: 'info', group: 'discover' },
     { label: 'Contact', href: '/contact.html', icon: 'mail', group: 'discover' },
-    { label: 'Connexion', href: '/login.html', icon: 'login', group: 'account', auth: 'guest-only' },
-    { label: 'Administration', href: '/admin.html', icon: 'shield', group: 'account', auth: 'admin-only' },
-    { label: 'Déconnexion', href: '/index.html', icon: 'logout', group: 'account', auth: 'user-only logout-link' }
+    { label: 'Panel administratif', href: '/admin.html', icon: 'shield', group: 'account' }
   ];
 
   const pageTitle = () => {
@@ -130,8 +128,7 @@
     const path = location.pathname.replace(/\/$/, '') || '/index.html';
     if (item.href === '/index.html') return path === '/index.html' || path === '/';
     if (item.href === '/services1.html') return ['/services1.html', '/services2.html'].includes(path);
-    if (item.href === '/demande.html') return ['/demande.html', '/mes-demandes.html', '/suivre-ma-demande.html'].includes(path);
-    if (item.href === '/profil.html') return path === '/profil.html';
+    if (item.href === '/demande.html') return path === '/demande.html';
     return path === item.href;
   }
 
@@ -142,11 +139,15 @@
     link.setAttribute('aria-label', item.label);
     link.setAttribute('data-tooltip', item.label);
     link.title = item.label;
-    link.appendChild(icon(item.icon));
     if (className === 'nt-mobile-link') {
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'nt-mobile-icon';
+      iconWrap.appendChild(icon(item.icon));
       const label = document.createElement('span');
-      label.textContent = item.label === 'Demande de service' ? 'Demandes' : item.label === 'Mon profil' ? 'Profil' : item.label;
-      link.appendChild(label);
+      label.textContent = item.label === 'Demande de service' ? 'Demandes' : item.label;
+      link.append(iconWrap, label);
+    } else {
+      link.appendChild(icon(item.icon));
     }
     if (isActive(item)) {
       link.classList.add('is-active');
@@ -165,8 +166,8 @@
     toggle.setAttribute('aria-controls', 'nt-theme-menu');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Choisir le thème d’affichage');
-    const current = document.documentElement.dataset.theme || 'light';
-    toggle.appendChild(icon(current === 'aurora' ? 'sparkle' : current === 'dark' ? 'moon' : 'sun'));
+    const current = document.documentElement.dataset.theme || 'aurora';
+    toggle.appendChild(icon(current === 'dark' ? 'moon' : 'sparkle'));
     const toggleLabel = document.createElement('span');
     toggleLabel.className = 'nt-theme-toggle-label';
     toggleLabel.textContent = `Thème : ${themeLabel(current)}`;
@@ -179,7 +180,6 @@
     menu.hidden = true;
     menu.setAttribute('aria-label', 'Thèmes disponibles');
     const options = [
-      { value: 'light', label: 'Clair', detail: 'Interface lumineuse', glyph: 'sun' },
       { value: 'aurora', label: 'Stylé', detail: 'Identité Aurora', glyph: 'sparkle' },
       { value: 'dark', label: 'Sombre', detail: 'Contraste nocturne', glyph: 'moon' }
     ];
@@ -265,15 +265,15 @@
   }
 
   function themeLabel(theme) {
-    return ({ light: 'Clair', aurora: 'Stylé', dark: 'Sombre' })[theme] || 'Clair';
+    return ({ aurora: 'Stylé', dark: 'Sombre' })[theme] || 'Stylé';
   }
 
   function applyTheme(theme, persist = false) {
-    const allowed = ['light', 'aurora', 'dark'];
-    const selected = allowed.includes(theme) ? theme : 'light';
+    const allowed = ['aurora', 'dark'];
+    const selected = allowed.includes(theme) ? theme : 'aurora';
     document.documentElement.dataset.theme = selected;
-    document.documentElement.style.colorScheme = selected === 'light' ? 'light' : 'dark';
-    const color = ({ light: '#F3F7F4', aurora: '#071411', dark: '#111418' })[selected];
+    document.documentElement.style.colorScheme = 'dark';
+    const color = ({ aurora: '#071411', dark: '#111418' })[selected];
     $$('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
     if (persist) {
       try { localStorage.setItem('nt-theme', selected); } catch (_) { /* Fonctionne sans persistance si le stockage est bloqué. */ }
@@ -282,112 +282,75 @@
   }
 
   function buildNavigation() {
-    const oldHeader = $('.navbar');
-    const authPage = Boolean($('.auth-wrapper'));
+    const authPage = document.body.classList.contains('nt-auth-page') || Boolean($('.auth-wrapper'));
     const isDocument = location.pathname === '/document.html';
-    if (oldHeader) oldHeader.remove();
     document.body.classList.add('nt-v61-page');
     if (authPage) document.body.classList.add('nt-auth-page');
     if (isDocument) document.body.classList.add('nt-document-page');
 
-    const topbar = document.createElement('header');
-    topbar.className = 'nt-topbar';
-    topbar.innerHTML = '<a class="nt-brand" href="/index.html" aria-label="NOUH-TECH SERVICE, accueil"><img src="/logo.webp" alt=""><span>NOUH-TECH<small>SERVICE</small></span></a><span class="nt-page-heading"></span>';
-    $('.nt-page-heading', topbar).textContent = pageTitle();
-    topbar.appendChild(createThemeSwitcher());
-    document.body.prepend(topbar);
+    // Le shell V6.1 est désormais rendu directement dans le HTML. L'ancien header
+    // est uniquement conservé comme compatibilité source puis retiré ici.
+    $$('.navbar').forEach((header) => header.remove());
 
-    if (!authPage && !isDocument) {
-      const sidebar = document.createElement('aside');
-      sidebar.className = 'nt-sidebar';
-      sidebar.setAttribute('aria-label', 'Navigation principale');
-      const brandMark = document.createElement('a');
-      brandMark.className = 'nt-sidebar-mark';
-      brandMark.href = '/index.html';
-      brandMark.setAttribute('aria-label', 'Accueil NOUH-TECH SERVICE');
-      const markImage = document.createElement('img');
-      markImage.src = '/logo.webp';
-      markImage.alt = '';
-      brandMark.appendChild(markImage);
-      const links = document.createElement('nav');
-      links.className = 'nt-sidebar-links';
-      links.setAttribute('aria-label', 'Toutes les pages');
-      navigation.forEach((item, index) => {
-        if (index === 3 || index === 6 || index === 13) {
-          const separator = document.createElement('span');
-          separator.className = 'nt-sidebar-separator';
-          separator.setAttribute('aria-hidden', 'true');
-          links.appendChild(separator);
-        }
-        links.appendChild(makeNavLink(item, 'nt-side-link'));
-      });
-      sidebar.append(brandMark, links);
-      document.body.prepend(sidebar);
+    const themeSlot = $('[data-nt-theme-slot]');
+    if (themeSlot) themeSlot.replaceWith(createThemeSwitcher());
 
-      const mobile = document.createElement('nav');
-      mobile.className = 'nt-mobile-nav';
-      mobile.setAttribute('aria-label', 'Navigation principale mobile');
-      const mobileItems = [navigation[0], navigation[1], navigation[2], navigation[5]];
-      mobileItems.forEach((item) => mobile.appendChild(makeNavLink(item, 'nt-mobile-link')));
-      const moreButton = document.createElement('button');
-      moreButton.type = 'button';
-      moreButton.className = 'nt-more-trigger';
-      moreButton.setAttribute('aria-haspopup', 'dialog');
-      moreButton.setAttribute('aria-expanded', 'false');
-      moreButton.innerHTML = '<span class="nt-more-dots" aria-hidden="true">•••</span><span>Plus</span>';
-      mobile.appendChild(moreButton);
-      document.body.appendChild(mobile);
+    // Le menu « Plus » reste dynamique : il n'est construit que sur les pages
+    // qui exposent la barre mobile, sans retarder le premier rendu de navigation.
+    const mobile = $('.nt-mobile-nav');
+    const moreButton = $('.nt-more-trigger', mobile || document);
+    if (!mobile || !moreButton || authPage || isDocument) return;
 
-      const layer = document.createElement('div');
-      layer.className = 'nt-more-layer';
+    const layer = document.createElement('div');
+    layer.className = 'nt-more-layer';
+    layer.hidden = true;
+    layer.innerHTML = '<section class="nt-more-panel" role="dialog" aria-modal="true" aria-labelledby="nt-more-title"><header class="nt-more-header"><div><span class="eyebrow">NOUH-TECH SERVICE</span><h2 id="nt-more-title">Toute la navigation</h2></div><button class="nt-more-close" type="button" aria-label="Fermer la navigation"></button></header><nav class="nt-more-grid" aria-label="Toutes les pages"></nav></section>';
+    $('.nt-more-close', layer).appendChild(icon('close'));
+    const moreGrid = $('.nt-more-grid', layer);
+    navigation.forEach((item) => {
+      const link = document.createElement('a');
+      link.href = item.href;
+      link.className = `nt-more-link ${item.auth || ''}`.trim();
+      if (item.auth && /user-only|admin-only/.test(item.auth)) link.hidden = true;
+      if (item.auth === 'guest-only') link.dataset.sessionVisibility = 'guest';
+      if (isActive(item)) link.setAttribute('aria-current', 'page');
+      link.appendChild(icon(item.icon));
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      link.appendChild(label);
+      moreGrid.appendChild(link);
+    });
+    const closeMore = () => {
       layer.hidden = true;
-      layer.innerHTML = '<section class="nt-more-panel" role="dialog" aria-modal="true" aria-labelledby="nt-more-title"><header class="nt-more-header"><div><span class="eyebrow">NOUH-TECH SERVICE</span><h2 id="nt-more-title">Toute la navigation</h2></div><button class="nt-more-close" type="button" aria-label="Fermer la navigation"></button></header><nav class="nt-more-grid" aria-label="Toutes les pages"></nav></section>';
-      $('.nt-more-close', layer).appendChild(icon('close'));
-      const moreGrid = $('.nt-more-grid', layer);
-      navigation.forEach((item) => {
-        const link = document.createElement('a');
-        link.href = item.href;
-        link.className = `nt-more-link ${item.auth || ''}`.trim();
-        if (isActive(item)) link.setAttribute('aria-current', 'page');
-        link.appendChild(icon(item.icon));
-        const label = document.createElement('span');
-        label.textContent = item.label;
-        link.appendChild(label);
-        moreGrid.appendChild(link);
-      });
-      const closeMore = () => {
-        layer.hidden = true;
-        document.body.classList.remove('nt-menu-open');
-        moreButton.setAttribute('aria-expanded', 'false');
-        moreButton.focus();
-      };
-      moreButton.addEventListener('click', () => {
-        layer.hidden = false;
-        document.body.classList.add('nt-menu-open');
-        moreButton.setAttribute('aria-expanded', 'true');
-        $('.nt-more-close', layer).focus();
-      });
-      $('.nt-more-close', layer).addEventListener('click', closeMore);
-      layer.addEventListener('click', (event) => { if (event.target === layer) closeMore(); });
-      layer.addEventListener('keydown', (event) => {
-        if (event.key === 'Tab') {
-          const focusable = $$('a:not([hidden]),button:not([hidden])', layer).filter((element) => !element.hasAttribute('disabled') && element.getClientRects().length);
-          if (!focusable.length) return;
-          const first = focusable[0], last = focusable[focusable.length - 1];
-          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-        }
-      });
-      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !layer.hidden) closeMore(); });
-      document.body.appendChild(layer);
-    }
+      document.body.classList.remove('nt-menu-open');
+      moreButton.setAttribute('aria-expanded', 'false');
+      moreButton.focus();
+    };
+    moreButton.addEventListener('click', () => {
+      layer.hidden = false;
+      document.body.classList.add('nt-menu-open');
+      moreButton.setAttribute('aria-expanded', 'true');
+      $('.nt-more-close', layer).focus();
+    });
+    $('.nt-more-close', layer).addEventListener('click', closeMore);
+    layer.addEventListener('click', (event) => { if (event.target === layer) closeMore(); });
+    layer.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab') {
+        const focusable = $$('a:not([hidden]),button:not([hidden])', layer).filter((element) => !element.hasAttribute('disabled') && element.getClientRects().length);
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !layer.hidden) closeMore(); });
+    document.body.appendChild(layer);
   }
 
   async function handleLogout(event) {
     event.preventDefault();
     try { await api('/api/auth/logout', { method: 'POST' }); } catch (_) {}
     finally {
-      // Les préférences du compte restent dans SQLite ; ne pas les transmettre au visiteur suivant sur cet appareil.
       try { ['nt-theme', 'nt-accent', 'nt-intro-seen'].forEach((key) => localStorage.removeItem(key)); } catch (_) {}
       location.href = '/index.html';
     }
@@ -397,35 +360,13 @@
     $$('.logout-link').forEach((link) => link.addEventListener('click', handleLogout));
   }
 
-  async function refreshSessionUI() {
-    try {
-      const response = await fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-      const data = await response.json();
-      const d = data;
-      const authenticated = Boolean(response.ok && d.authenticated);
-      $$('.guest-only').forEach((element) => { element.hidden = authenticated; });
-      $$('.user-only').forEach((element) => { element.hidden = !authenticated; });
-      $$('.admin-only').forEach((element) => {
-        element.hidden = !authenticated || !['admin','owner'].includes(d.role);
-      });
-      $$('.profile-name').forEach((element) => { element.textContent = d.username || 'Mon espace'; });
-      document.body.dataset.authenticated = String(authenticated);
-      if (authenticated) {
-        try {
-          const notifications = await api('/api/notifications');
-          const unread = notifications.filter((notification) => !notification.readAt).length;
-          $$('.notification-count').forEach((element) => { element.textContent = unread; element.hidden = !unread; });
-        } catch (_) {}
-      }
-    } catch (_) {
-      $$('.guest-only').forEach((element) => { element.hidden = false; });
-      $$('.user-only,.admin-only').forEach((element) => { element.hidden = true; });
-      document.body.dataset.authenticated = 'false';
-    }
-  }
+  // Plus de comptes clients : seul le panel administratif demande une connexion.
+  function refreshSessionUI() { document.body.dataset.authenticated = 'false'; }
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
   document.addEventListener('DOMContentLoaded', () => {
-    applyTheme(document.documentElement.dataset.theme || 'light');
+    applyTheme(document.documentElement.dataset.theme || 'aurora');
     buildNavigation();
     initLogout();
     refreshSessionUI();

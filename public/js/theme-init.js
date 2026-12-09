@@ -1,15 +1,18 @@
 /* V6.1: applique le thème mémorisé avant le rendu CSS pour éviter un flash de thème. */
 (() => {
   'use strict';
-  const allowed = new Set(['light', 'aurora', 'dark']);
-  let theme = 'light';
+  const allowed = new Set(['aurora', 'dark']);
+  let theme = 'aurora';
   try {
     const saved = window.localStorage.getItem('nt-theme');
     if (allowed.has(saved)) theme = saved;
   } catch (_) {
-    /* Le thème clair reste utilisable si le stockage navigateur est indisponible. */
+    /* Le thème Stylé reste utilisé si le stockage navigateur est indisponible. */
   }
   document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = 'dark';
+  const themeColor = ({ aurora: '#071411', dark: '#111418' })[theme];
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColor));
   try {
     const accent = window.localStorage.getItem('nt-accent');
     if (typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent)) {

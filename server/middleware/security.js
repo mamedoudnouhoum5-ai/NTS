@@ -34,16 +34,13 @@ async function csrfProtection(req, res, next) {
   next();
 }
 
-function logSecurity(eventType, status, req, userId = null, metadata = null) {
-  const { run } = require('../db');
-  return run(
-    'INSERT INTO security_logs (user_id,actor_user_id,target_user_id,event_type,status,ip,user_agent,metadata_json) VALUES (?,?,?,?,?,?,?,?)',
-    [userId, req.user?.id || null, userId, eventType, status, req.ip, String(req.get('user-agent') || '').slice(0, 500), metadata ? JSON.stringify(metadata) : null]
-  ).catch(err => {
-    // Do not silently hide audit failures; preserve the original application flow
-    // while making the failure visible to operational monitoring.
-    console.error('[SECURITY LOG]', err.message);
-  });
+function logSecurity(eventType, status, req, ownerId = null) {
+  const { sb } = require('../db');
+  return Promise.resolve(sb().from('security_logs').insert({
+    owner_id: ownerId, event_type: eventType, status, ip: req.ip,
+    user_agent: String(req.get('user-agent') || '').slice(0, 500)
+  })).then(r => { if (r.error) console.error('[SECURITY LOG]', r.error.message); })
+    .catch(err => console.error('[SECURITY LOG]', err.message));
 }
 
 module.exports = { issueCsrfToken, csrfProtection, logSecurity };

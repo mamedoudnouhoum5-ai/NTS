@@ -17,7 +17,7 @@ esbuild.build({
   target: ['es2020'],
   format: 'iife',
   globalName: 'NTMotionBundle',
-  outfile: path.join(outdir, 'v611-motion.bundle.js'),
+  outfile: path.join(outdir, 'v611-motion.js'),
   legalComments: 'eof',
   logLevel: 'info'
 }).catch((error) => {

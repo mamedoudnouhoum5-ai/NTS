@@ -1,7 +1,6 @@
 'use strict';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USER_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9._-]{3,40}$/;
 const PHONE_RE = /^[+0-9][0-9 .()\-]{7,19}$/;
 const STATUSES = new Set(['pending', 'review', 'scheduled', 'in_progress', 'completed', 'cancelled']);
 const SERVICES = new Set([
@@ -10,29 +9,34 @@ const SERVICES = new Set([
 ]);
 const clean = (v, max = 500) => typeof v === 'string' ? v.trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, max) : '';
 
-function validateRegistration(body) {
-  const username = clean(body.username, 40), email = clean(body.email, 160).toLowerCase(), password = typeof body.password === 'string' ? body.password : '';
-  if (!USER_RE.test(username) || !EMAIL_RE.test(email) || password.length < 12 || password.length > 128 || Buffer.byteLength(password,'utf8') > 72) return { error: 'Nom d’utilisateur, email ou mot de passe invalide.' };
-  return { username, email, password };
-}
-
-function validateProfile(body) {
-  const phone = clean(body.phone, 20), city = clean(body.city, 100), quarter = clean(body.quarter, 120);
-  if (!PHONE_RE.test(phone) || city.length < 2 || quarter.length < 2) return { error: 'Téléphone, ville/village et quartier sont obligatoires.' };
-  return { phone, city, quarter };
-}
-
-function validateRequest(body, { publicRequest = false } = {}) {
+// Demande sans compte : le nom est obligatoire.
+function validateRequest(body) {
   const service = clean(body.service, 120), description = clean(body.description, 2000), city = clean(body.city, 100), quarter = clean(body.quarter, 120), phone = clean(body.phone, 20);
   const preferredDate = clean(body.preferredDate, 10), preferredTime = clean(body.preferredTime, 20);
-  const visitorName = clean(body.visitorName, 120), visitorEmail = clean(body.visitorEmail, 160).toLowerCase();
-  if (service.length < 2 || description.length < 5 || city.length < 2 || quarter.length < 2 || !PHONE_RE.test(phone)) return { error: 'Informations de demande invalides.' };
+  const addressDetails = clean(body.addressDetails, 300), visitorName = clean(body.visitorName, 120), visitorEmail = clean(body.visitorEmail, 160).toLowerCase();
+  if (!SERVICES.has(service) || description.length < 5 || city.length < 2 || quarter.length < 2 || !PHONE_RE.test(phone)) return { error: 'Informations de demande invalides.' };
   if (preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) return { error: 'Date souhaitée invalide.' };
   if (preferredDate && preferredDate < new Date().toISOString().slice(0, 10)) return { error: 'La date souhaitée ne peut pas être passée.' };
   if (preferredTime && !['Matin', 'Après-midi', 'Soir'].includes(preferredTime)) return { error: 'Créneau souhaité invalide.' };
-  if (publicRequest && visitorName.length < 2) return { error: 'Votre nom est obligatoire pour une demande sans compte.' };
+  if (addressDetails.length < 5) return { error: 'Précisez votre domicile avec un repère connu (5 caractères minimum).' };
+  if (visitorName.length < 2) return { error: 'Votre nom est obligatoire.' };
   if (visitorEmail && !EMAIL_RE.test(visitorEmail)) return { error: 'Adresse e-mail invalide.' };
-  return { service, description, city, quarter, phone, preferredDate: preferredDate || null, preferredTime: preferredTime || null, visitorName: visitorName || null, visitorEmail: visitorEmail || null };
+  return { service, description, city, quarter, addressDetails, phone, preferredDate: preferredDate || null, preferredTime: preferredTime || null, visitorName, visitorEmail: visitorEmail || null };
 }
 
-module.exports = { clean, validateRegistration, validateProfile, validateRequest, STATUSES, SERVICES };
+function validateComment(body) {
+  const authorName = clean(body.authorName, 80), message = clean(body.message, 1000);
+  const rating = body.rating === undefined || body.rating === '' || body.rating === null ? null : Number(body.rating);
+  if (authorName.length < 2 || message.length < 5) return { error: 'Nom (2 caractères min.) et message (5 caractères min.) obligatoires.' };
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) return { error: 'Note invalide.' };
+  return { authorName, message, rating };
+}
+
+// Identifiant client : NTS-XXXX-XXXX-XXXX (sans caractères ambigus).
+const CLIENT_CODE_RE = /^NTS-[A-Z0-9]{4}(-[A-Z0-9]{4}){2,}$/;
+function normalizeClientCode(value) {
+  const code = String(value || '').trim().toUpperCase().replace(/\s+/g, '');
+  return CLIENT_CODE_RE.test(code) ? code : null;
+}
+
+module.exports = { clean, validateRequest, validateComment, normalizeClientCode, STATUSES, SERVICES, EMAIL_RE };

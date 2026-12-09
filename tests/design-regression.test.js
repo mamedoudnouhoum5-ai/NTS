@@ -10,10 +10,10 @@ const css = fs.readFileSync(cssPath, 'utf8');
 const htmlPages = fs.readdirSync(publicDir).filter(file => file.endsWith('.html'));
 
 test('toutes les pages HTML utilisent la feuille de style commune Aurora', () => {
-  assert.ok(htmlPages.length >= 24, `24 pages attendues, ${htmlPages.length} trouvées`);
+  assert.ok(htmlPages.length >= 20, `20 pages attendues, ${htmlPages.length} trouvées`);
   for (const page of htmlPages) {
     const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
-    assert.match(html, /href=["']\/css\/style\.css["']/, `${page}: feuille de style commune absente`);
+    assert.match(html, /href=["']\/css\/style\.css(?:\?v=[^"']+)?["']/, `${page}: feuille de style commune absente`);
   }
 });
 

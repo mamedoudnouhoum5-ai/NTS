@@ -7,8 +7,7 @@
     in_progress: 'En cours', completed: 'Terminée', cancelled: 'Annulée'
   };
   const quoteLabels = { none: 'Aucun', draft: 'Brouillon', sent: 'Envoyé', accepted: 'Accepté', declined: 'Refusé' };
-  const state = { chartPoints: [], chartBusy: false, timer: null, lastUpdated: null, role: 'client', assignees: [], services: [], content: [], media: [] };
-  const transitions = { pending: ['pending','review','cancelled'], review: ['review','scheduled','cancelled'], scheduled: ['scheduled','in_progress','cancelled'], in_progress: ['in_progress','completed'], completed: ['completed'], cancelled: ['cancelled'] };
+  const state = { chartPoints: [], chartBusy: false, timer: null, lastUpdated: null };
   const show = (message) => {
     const alert = $('#admin-alert');
     if (!alert) return;
@@ -38,7 +37,9 @@
 
   async function loadStats() {
     const data = await window.NT.api('/api/admin/stats');
-    $('#stat-users').textContent = numberFormat(data.users);
+    $('#stat-users').textContent = numberFormat(data.clients);
+    $('#stat-pending-comments').textContent = numberFormat(data.pendingComments);
+    const badge = $('#pending-comments-badge'); if (badge) { badge.textContent = data.pendingComments; badge.hidden = !data.pendingComments; }
     $('#stat-open-requests').textContent = numberFormat(data.openRequests);
     $('#stat-completed').textContent = numberFormat(data.completed);
     $('#stat-alerts').textContent = numberFormat(data.alerts);
@@ -265,174 +266,180 @@
   }
 
   async function loadUsers() {
-    const items = await window.NT.api('/api/admin/users');
+    const items = await window.NT.api('/api/admin/clients');
     const body = $('#users-table-body');
     body.replaceChildren();
-    items.forEach((user) => {
+    items.forEach((client) => {
       const row = document.createElement('tr');
-      cell(row,user.username); cell(row,user.email); cell(row,user.phone || '—');
-      cell(row,user.city || '—'); cell(row,user.quarter || '—');
-      cell(row,user.role === 'owner' ? 'Propriétaire' : user.role === 'admin' ? 'Administrateur' : 'Client');
-      cell(row,user.role === 'client' && user.isSuspended ? 'Suspendu' : Number(user.isActive) === 0 ? 'Désactivé' : 'Actif');
-      cell(row,user.createdAt ? new Date(`${user.createdAt}Z`).toLocaleString('fr-FR') : '—');
-      const actions = document.createElement('td');
-      if (state.role === 'owner' && user.role !== 'owner') {
-        const button = (label, handler, variant = 'btn-secondary') => {
-          const el = document.createElement('button'); el.type = 'button'; el.className = `btn ${variant}`; el.textContent = label;
-          el.addEventListener('click',async()=>{el.disabled=true;try{await handler();await loadUsers();}catch(error){show(error.message);}finally{el.disabled=false;}});
-          actions.appendChild(el);
-        };
-        if (user.role === 'client') {
-          if (user.isSuspended || Number(user.isActive)===0) button('Réactiver',async()=>{const reason='Réactivation manuelle par le propriétaire';await window.NT.api(`/api/admin/users/${user.id}/reactivate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})});});
-          else button('Suspendre',async()=>{const reason=prompt('Motif obligatoire de suspension :');if(!reason||reason.trim().length<5)throw new Error('Motif de suspension insuffisant.');await window.NT.api(`/api/admin/users/${user.id}/suspend`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})});});
-          button('Modifier contact',async()=>{const phone=prompt('Téléphone',user.phone||'');if(phone===null)return;const city=prompt('Ville',user.city||'');if(city===null)return;const quarter=prompt('Quartier',user.quarter||'');if(quarter===null)return;await window.NT.api(`/api/admin/users/${user.id}/contact`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,city,quarter})});});
-          if(!user.isSuspended && Number(user.isActive)===1)button('Promouvoir admin',async()=>{const reason=prompt('Motif de promotion :');if(!reason||reason.trim().length<5)throw new Error('Motif obligatoire.');await window.NT.api(`/api/admin/users/${user.id}/role`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'admin',reason})});});
-          button('Supprimer',async()=>{const confirmUsername=prompt(`Pour supprimer définitivement, saisir exactement : ${user.username}`);if(confirmUsername===null)return;const reason=prompt('Motif de suppression :');if(!reason||reason.trim().length<5)throw new Error('Motif obligatoire.');const form=$('#owner-delete-confirm-form');form.dataset.userId=String(user.id);form.dataset.confirmUsername=confirmUsername;form.dataset.reason=reason.trim();$('#owner-delete-target').textContent=`Suppression de ${user.username}. Saisissez le mot de passe et le code TOTP du propriétaire.`;form.hidden=false;form.scrollIntoView({behavior:'smooth',block:'center'});},'btn-danger');
-        } else if (user.role === 'admin') {
-          button('Renvoyer invitation',async()=>{await window.NT.api(`/api/admin/users/${user.id}/invite`,{method:'POST'});});
-          if (user.isActive) button('Désactiver',async()=>{const reason=prompt('Motif obligatoire de désactivation :');if(!reason||reason.trim().length<5)throw new Error('Motif obligatoire.');await window.NT.api(`/api/admin/users/${user.id}/role`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'admin',isActive:false,reason})});});
-          else button('Réactiver',async()=>{const reason=prompt('Motif obligatoire de réactivation :');if(!reason||reason.trim().length<5)throw new Error('Motif obligatoire.');await window.NT.api(`/api/admin/users/${user.id}/role`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'admin',isActive:true,reason})});});
-          button('Rétrograder client',async()=>{const reason=prompt('Motif obligatoire de rétrogradation :');if(!reason||reason.trim().length<5)throw new Error('Motif obligatoire.');await window.NT.api(`/api/admin/users/${user.id}/role`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'client',isActive:true,reason})});},'btn-danger');
-        }
-      } else if (state.role !== 'owner') {
-        actions.textContent = 'Gestion réservée au propriétaire';
-      } else actions.textContent = 'Compte propriétaire protégé';
-      row.appendChild(actions); body.appendChild(row);
+      cell(row, client.clientCode); cell(row, client.name); cell(row, client.phone || '—'); cell(row, client.city || '—');
+      cell(row, client.requestCount); cell(row, client.createdAt ? new Date(client.createdAt).toLocaleString('fr-FR') : '—');
+      body.appendChild(row);
     });
   }
 
-  async function loadAssignees() {
-    state.assignees = await window.NT.api('/api/admin/assignees');
-  }
-
   async function loadRequests() {
-    const [items] = await Promise.all([window.NT.api('/api/admin/requests'),loadAssignees()]);
+    const items = await window.NT.api('/api/admin/requests');
     const filter = $('#request-filter').value;
     const needle = ($('#request-search').value || '').trim().toLowerCase();
     const body = $('#requests-table-body');
     body.replaceChildren();
-    items.filter((item) => (filter === 'all' || item.status === filter) && (!needle || [item.requesterName,item.requesterEmail,item.service,item.city,item.quarter,item.phone].join(' ').toLowerCase().includes(needle))).forEach((item) => {
+    items.filter((item) => (filter === 'all' || item.status === filter) && (!needle || [item.requesterName, item.requesterEmail, item.clientCode, item.trackingCode, item.service, item.city, item.quarter, item.addressDetails, item.phone].join(' ').toLowerCase().includes(needle))).forEach((item) => {
       const row = document.createElement('tr');
-      cell(row,`#${String(item.id).padStart(5,'0')}`);
-      cell(row,`${item.requesterName}\n${item.requesterEmail}`);
-      cell(row,item.service); cell(row,[item.city,item.quarter].filter(Boolean).join(' — '));
+      cell(row, item.trackingCode);
+      cell(row, `${item.requesterName}\n${item.clientCode || ''}`);
+      cell(row, item.service); cell(row, [[item.city, item.quarter].filter(Boolean).join(' — '), item.addressDetails].filter(Boolean).join('\n'));
       const statusCell = document.createElement('td');
-      const statusSelect = document.createElement('select'); statusSelect.className='select'; statusSelect.setAttribute('aria-label',`Statut de la demande ${item.id}`);
-      (transitions[item.status] || [item.status]).forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=statusLabels[value]||value;option.selected=value===item.status;statusSelect.appendChild(option);});
+      const statusSelect = document.createElement('select');
+      statusSelect.className = 'select'; statusSelect.setAttribute('aria-label', `Statut de la demande ${item.id}`);
+      Object.entries(statusLabels).forEach(([value, label]) => {
+        const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === item.status; statusSelect.appendChild(option);
+      });
       statusCell.appendChild(statusSelect); row.appendChild(statusCell);
-      const appointment=document.createElement('td');
-      const date=input(`Date du rendez-vous ${item.id}`,'date',item.scheduledDate||'');
-      const time=input(`Heure du rendez-vous ${item.id}`,'time',item.scheduledTime||'');
-      appointment.append(date.wrap,time.wrap);row.appendChild(appointment);
-      const quote=document.createElement('td');
-      const quoteAmount=input(`Montant du devis ${item.id}`,'number',item.quoteAmount??'');quoteAmount.el.min='0';quoteAmount.el.step='1';
-      const quoteStatus=document.createElement('select');quoteStatus.className='select';quoteStatus.setAttribute('aria-label',`Statut du devis ${item.id}`);
-      Object.entries(quoteLabels).forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;option.selected=value===(item.quoteStatus||'none');quoteStatus.appendChild(option);});
-      quote.append(quoteAmount.wrap,quoteStatus);row.appendChild(quote);
-      const invoice=document.createElement('td');
-      const invoiceAmount=input(`Montant de la facture ${item.id}`,'number',item.invoiceAmount??'');invoiceAmount.el.min='0';invoiceAmount.el.step='1';
-      const invoiceNumber=document.createElement('small');invoiceNumber.className='form-help';invoiceNumber.textContent=item.invoiceNumber||'';invoice.append(invoiceAmount.wrap,invoiceNumber);row.appendChild(invoice);
-      const noteCell=document.createElement('td');
-      const note=input(`Nouvelle note interne ${item.id}`,'text','');note.el.maxLength=2000;note.el.placeholder='Ajouter une note interne';
-      const notesDetails=document.createElement('details');const notesSummary=document.createElement('summary');notesSummary.textContent='Historique des notes';const notesList=document.createElement('ul');notesDetails.append(notesSummary,notesList);
-      notesDetails.addEventListener('toggle',async()=>{if(notesDetails.open&&!notesDetails.dataset.loaded){try{const notes=await window.NT.api(`/api/admin/requests/${item.id}/notes`);notesList.replaceChildren(...notes.map(entry=>{const li=document.createElement('li');li.textContent=`${entry.author||'Compte supprimé'} — ${entry.note}`;return li;}));notesDetails.dataset.loaded='1';}catch(error){show(error.message);}}});
-      noteCell.append(note.wrap,notesDetails);row.appendChild(noteCell);
-      const assignment=document.createElement('td');const assignee=document.createElement('select');assignee.className='select';assignee.setAttribute('aria-label',`Responsable de la demande ${item.id}`);
-      const unassigned=document.createElement('option');unassigned.value='';unassigned.textContent='Non assignée';assignee.appendChild(unassigned);
-      state.assignees.forEach(person=>{const option=document.createElement('option');option.value=person.id;option.textContent=`${person.username} (${person.role})`;option.selected=Number(item.assignedTo)===Number(person.id);assignee.appendChild(option);});
-      assignment.appendChild(assignee);row.appendChild(assignment);
-      const actionCell=document.createElement('td');const save=document.createElement('button');save.className='btn btn-primary';save.type='button';save.textContent='Enregistrer';
-      save.addEventListener('click',async()=>{save.disabled=true;try{await window.NT.api(`/api/admin/requests/${item.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:statusSelect.value,adminNote:note.el.value,scheduledDate:date.el.value,scheduledTime:time.el.value,quoteAmount:quoteAmount.el.value,quoteStatus:quoteStatus.value,invoiceAmount:invoiceAmount.el.value,assignedToId:assignee.value||null})});await Promise.all([loadRequests(),refreshDashboard()]);}catch(error){show(error.message);}finally{save.disabled=false;}});
-      actionCell.appendChild(save);row.appendChild(actionCell);body.appendChild(row);
+      const appointment = document.createElement('td');
+      const date = input(`Date du rendez-vous ${item.id}`, 'date', item.scheduledDate || '');
+      const time = input(`Heure du rendez-vous ${item.id}`, 'time', item.scheduledTime || '');
+      appointment.append(date.wrap, time.wrap); row.appendChild(appointment);
+      const quote = document.createElement('td');
+      const quoteAmount = input(`Montant du devis ${item.id}`, 'number', item.quoteAmount ?? '');
+      quoteAmount.el.min = '0'; quoteAmount.el.step = '1';
+      const quoteStatus = document.createElement('select'); quoteStatus.className = 'select'; quoteStatus.setAttribute('aria-label', `Statut du devis ${item.id}`);
+      Object.entries(quoteLabels).forEach(([value, label]) => {
+        const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === (item.quoteStatus || 'none'); quoteStatus.appendChild(option);
+      });
+      quote.append(quoteAmount.wrap, quoteStatus); row.appendChild(quote);
+      const invoice = document.createElement('td');
+      const invoiceAmount = input(`Montant de la facture ${item.id}`, 'number', item.invoiceAmount ?? '');
+      invoiceAmount.el.min = '0'; invoiceAmount.el.step = '1';
+      const invoiceNumber = document.createElement('small'); invoiceNumber.className = 'form-help'; invoiceNumber.textContent = item.invoiceNumber || '';
+      invoice.append(invoiceAmount.wrap, invoiceNumber); row.appendChild(invoice);
+      const noteCell = document.createElement('td');
+      const note = input(`Note interne ${item.id}`, 'text', item.adminNote || ''); note.el.maxLength = 2000;
+      noteCell.appendChild(note.wrap); row.appendChild(noteCell);
+      const actionCell = document.createElement('td');
+      const save = document.createElement('button'); save.className = 'btn btn-primary'; save.type = 'button'; save.textContent = 'Enregistrer';
+      save.addEventListener('click', async () => {
+        save.disabled = true;
+        try {
+          await window.NT.api(`/api/admin/requests/${item.id}`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: statusSelect.value, adminNote: note.el.value, scheduledDate: date.el.value, scheduledTime: time.el.value, quoteAmount: quoteAmount.el.value, quoteStatus: quoteStatus.value, invoiceAmount: invoiceAmount.el.value })
+          });
+          await Promise.all([loadRequests(), refreshDashboard()]);
+        } catch (error) { show(error.message); }
+        finally { save.disabled = false; }
+      });
+      actionCell.appendChild(save); row.appendChild(actionCell); body.appendChild(row);
     });
   }
 
   async function loadLogs() {
     const items = await window.NT.api('/api/admin/logs');
-    const body = $('#logs-table-body'); body.replaceChildren();
-    items.forEach(item=>{const row=document.createElement('tr');cell(row,item.date?new Date(`${item.date}Z`).toLocaleString('fr-FR'):'—');cell(row,item.type);cell(row,item.actor||item.user||'—');cell(row,item.ip||'—');cell(row,item.status);body.appendChild(row);});
-  }
-
-  async function loadServices() {
-    state.services = await window.NT.api('/api/admin/services');
-    const body=$('#services-table-body');body.replaceChildren();
-    state.services.forEach(service=>{
-      const row=document.createElement('tr');
-      const name=input(`Nom du service ${service.id}`,'text',service.name);name.el.maxLength=120;
-      const category=document.createElement('select');category.className='select';['tv','it','documents','network','other'].forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=({tv:'TV & Paraboles',it:'Informatique & numérique',documents:'Documents & formation',network:'Réseaux informatiques',other:'Autres'})[value];option.selected=value===(service.category||'other');category.appendChild(option);});category.disabled=state.role!=='owner';
-      const mediaSelect=document.createElement('select');mediaSelect.className='select';const noMedia=document.createElement('option');noMedia.value='';noMedia.textContent='Image existante / aucune';mediaSelect.appendChild(noMedia);(state.media||[]).filter(asset=>!asset.archivedAt).forEach(asset=>{const option=document.createElement('option');option.value=asset.id;option.textContent=`Média #${asset.id} (${asset.mimeType})`;option.selected=Number(service.mediaId)===Number(asset.id);mediaSelect.appendChild(option);});
-      const description=document.createElement('textarea');description.className='input';description.value=service.description||'';description.maxLength=3000;description.setAttribute('aria-label',`Description ${service.name}`);
-      const price=input(`Prix ${service.name}`,'number',service.priceAmount??'');price.el.min='0';price.el.step='1';price.el.disabled=state.role!=='owner';
-      const status=document.createElement('td');status.textContent=service.status;
-      const nameCell=document.createElement('td');name.el.disabled=state.role!=='owner';nameCell.appendChild(name.wrap);row.appendChild(nameCell);
-      const categoryCell=document.createElement('td');categoryCell.appendChild(category);row.appendChild(categoryCell);
-      const descCell=document.createElement('td');descCell.append(description,mediaSelect);row.appendChild(descCell);
-      const priceCell=document.createElement('td');priceCell.appendChild(price.wrap);row.appendChild(priceCell);row.appendChild(status);
-      const actions=document.createElement('td');
-      const button=(label,handler,cls='btn-secondary')=>{const b=document.createElement('button');b.type='button';b.className=`btn ${cls}`;b.textContent=label;b.addEventListener('click',async()=>{b.disabled=true;try{await handler();await loadServices();}catch(error){show(error.message);}finally{b.disabled=false;}});actions.appendChild(b);};
-      button('Enregistrer',()=>window.NT.api(`/api/admin/services/${service.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(state.role==='owner'?{name:name.el.value,category:category.value,description:description.value,mediaId:mediaSelect.value||null,priceAmount:price.el.value===''?null:Number(price.el.value)}:{description:description.value,mediaId:mediaSelect.value||null})}),'btn-primary');
-      if(state.role==='owner'&&service.status==='draft')button('Approuver',()=>window.NT.api(`/api/admin/services/${service.id}/approve`,{method:'POST'}));
-      if(service.status!=='archived')button('Archiver',()=>window.NT.api(`/api/admin/services/${service.id}/archive`,{method:'POST'}));
-      if(state.role==='owner')button('Supprimer',()=>{if(!confirm(`Supprimer définitivement le service ${service.name} ?`))return Promise.resolve();return window.NT.api(`/api/admin/services/${service.id}`,{method:'DELETE'});},'btn-danger');
-      row.appendChild(actions);body.appendChild(row);
+    const body = $('#logs-table-body');
+    body.replaceChildren();
+    items.forEach((item) => {
+      const row = document.createElement('tr');
+      cell(row, item.date ? new Date(item.date).toLocaleString('fr-FR') : '—');
+      cell(row, item.type); cell(row, item.user); cell(row, item.ip || '—'); cell(row, item.status);
+      body.appendChild(row);
     });
   }
 
-  async function loadContent() {
-    state.content=await window.NT.api('/api/admin/content');
-    const body=$('#content-table-body');body.replaceChildren();
-    state.content.forEach(item=>{const row=document.createElement('tr');cell(row,item.key);cell(row,String(item.value).slice(0,180));cell(row,item.archivedAt?'Archivé':item.status);const actions=document.createElement('td');const edit=document.createElement('button');edit.className='btn btn-secondary';edit.type='button';edit.textContent='Modifier';edit.addEventListener('click',()=>{$('#content-key').value=item.key;let option=[...$('#content-key').options].find(candidate=>candidate.value===item.key);if(!option){option=document.createElement('option');option.value=item.key;option.textContent=item.key;$('#content-key').appendChild(option);}option.selected=true;$('#content-value').value=item.value;});actions.appendChild(edit);const archive=document.createElement('button');archive.className='btn btn-secondary';archive.type='button';archive.textContent='Archiver';archive.addEventListener('click',async()=>{try{await window.NT.api(`/api/admin/content/${encodeURIComponent(item.key)}/archive`,{method:'POST'});await loadContent();}catch(error){show(error.message);}});actions.appendChild(archive);if(state.role==='owner'){const del=document.createElement('button');del.className='btn btn-danger';del.type='button';del.textContent='Supprimer';del.addEventListener('click',async()=>{if(!confirm(`Supprimer ${item.key} définitivement ?`))return;try{await window.NT.api(`/api/admin/content/${encodeURIComponent(item.key)}`,{method:'DELETE'});await loadContent();}catch(error){show(error.message);}});actions.appendChild(del);}row.appendChild(actions);body.appendChild(row);});
-  }
 
-  async function loadMedia() {
-    state.media=await window.NT.api(state.role==='owner'?'/api/admin/media?includeArchived=1':'/api/admin/media');
-    const host=$('#media-gallery');host.replaceChildren();
-    state.media.forEach(item=>{
-      const card=document.createElement('article');card.className='glass-card';
-      if(!item.archivedAt){
-        const image=document.createElement('img');image.src=item.url;image.alt=`Média NOUH-TECH SERVICE ${item.id}`;image.loading='lazy';image.style.maxWidth='100%';image.style.height='auto';card.appendChild(image);
-      }
-      const info=document.createElement('p');info.textContent=`${item.mimeType} · ${numberFormat(item.sizeBytes)} octets${item.archivedAt?' · Archivé':''}`;card.appendChild(info);
-      if(!item.archivedAt){
-        const replaceInput=document.createElement('input');replaceInput.type='file';replaceInput.accept='image/jpeg,image/png,image/webp';replaceInput.className='input';replaceInput.setAttribute('aria-label',`Remplacer le média ${item.id}`);
-        const replace=document.createElement('button');replace.type='button';replace.className='btn btn-secondary';replace.textContent='Remplacer';
-        replace.addEventListener('click',async()=>{const file=replaceInput.files[0];if(!file){show('Choisissez une image avant le remplacement.');return;}replace.disabled=true;try{const buffer=await file.arrayBuffer();await window.NT.api(`/api/admin/media/${item.id}/replace`,{method:'POST',headers:{'Content-Type':file.type},body:buffer});await loadMedia();await loadServices();}catch(error){show(error.message);}finally{replace.disabled=false;}});
-        const archive=document.createElement('button');archive.type='button';archive.className='btn btn-secondary';archive.textContent='Archiver';
-        archive.addEventListener('click',async()=>{try{await window.NT.api(`/api/admin/media/${item.id}/archive`,{method:'POST'});await loadMedia();await loadServices();}catch(error){show(error.message);}});
-        card.append(replaceInput,replace,archive);
-      }
-      if(state.role==='owner'){
-        const del=document.createElement('button');del.type='button';del.className='btn btn-danger';del.textContent='Supprimer définitivement';
-        del.addEventListener('click',async()=>{if(!confirm('Supprimer définitivement ce média ?'))return;try{await window.NT.api(`/api/admin/media/${item.id}`,{method:'DELETE'});await loadMedia();await loadServices();}catch(error){show(error.message);}});card.appendChild(del);
-      }
+  const kindLabels = { photo: 'Photo', video: 'Vidéo' };
+  const flash = (id, message, ok = false) => { const box = $(id); if (!box) return; box.textContent = message; box.className = `alert-box ${ok ? 'alert-success' : 'alert-error'}`; box.hidden = !message; };
+  const textEl = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+
+  async function loadGallery() {
+    const items = await window.NT.api('/api/admin/gallery');
+    const host = $('#gallery-admin-list');
+    host.replaceChildren();
+    if (!items.length) { host.appendChild(textEl('p', 'form-help', 'Aucun élément pour le moment.')); return; }
+    items.forEach((item) => {
+      const card = textEl('article', 'glass-card nt-gallery-admin-card');
+      let media;
+      if (item.kind === 'photo') { media = document.createElement('img'); media.src = item.url; media.alt = item.title; media.loading = 'lazy'; }
+      else { media = document.createElement('video'); media.src = item.url; media.controls = true; media.preload = 'none'; media.playsInline = true; }
+      const title = input(`Titre ${item.id}`, 'text', item.title); title.el.maxLength = 120;
+      const description = input(`Description ${item.id}`, 'text', item.description || ''); description.el.maxLength = 500;
+      const position = input(`Ordre ${item.id}`, 'number', item.position); position.el.min = '0';
+      const published = document.createElement('label'); published.className = 'nt-inline-check';
+      const check = document.createElement('input'); check.type = 'checkbox'; check.checked = item.published;
+      published.append(check, document.createTextNode(' Visible sur le site'));
+      const meta = textEl('small', 'form-help', `${kindLabels[item.kind]} · ${(item.sizeBytes / 1048576).toFixed(1)} Mo`);
+      const actions = textEl('div', 'actions');
+      const save = textEl('button', 'btn btn-primary', 'Enregistrer'); save.type = 'button';
+      const replaceInput = document.createElement('input'); replaceInput.type = 'file'; replaceInput.hidden = true;
+      replaceInput.accept = item.kind === 'photo' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm';
+      const replace = textEl('button', 'btn btn-secondary', 'Remplacer le fichier'); replace.type = 'button';
+      const remove = textEl('button', 'btn btn-secondary', 'Supprimer'); remove.type = 'button';
+      save.addEventListener('click', async () => {
+        save.disabled = true;
+        try {
+          await window.NT.api(`/api/admin/gallery/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.el.value, description: description.el.value, position: Number(position.el.value || 0), published: check.checked }) });
+          flash('#gallery-alert', 'Modifications enregistrées.', true);
+        } catch (error) { flash('#gallery-alert', error.message); } finally { save.disabled = false; }
+      });
+      replace.addEventListener('click', () => replaceInput.click());
+      replaceInput.addEventListener('change', async () => {
+        if (!replaceInput.files[0]) return;
+        const body = new FormData(); body.append('file', replaceInput.files[0]);
+        replace.disabled = true;
+        try { await window.NT.api(`/api/admin/gallery/${item.id}/replace`, { method: 'POST', body }); flash('#gallery-alert', 'Fichier remplacé.', true); await loadGallery(); }
+        catch (error) { flash('#gallery-alert', error.message); } finally { replace.disabled = false; }
+      });
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`Supprimer « ${item.title} » définitivement ?`)) return;
+        try { await window.NT.api(`/api/admin/gallery/${item.id}`, { method: 'DELETE' }); await loadGallery(); }
+        catch (error) { flash('#gallery-alert', error.message); }
+      });
+      actions.append(save, replace, replaceInput, remove);
+      card.append(media, title.wrap, description.wrap, position.wrap, published, meta, actions);
       host.appendChild(card);
     });
   }
 
-  function initOwnerAndContentForms() {
-    const deleteForm=$('#owner-delete-confirm-form');
-    deleteForm?.addEventListener('submit',async event=>{event.preventDefault();if(!deleteForm.reportValidity())return;const button=deleteForm.querySelector('button[type=submit]');button.disabled=true;try{const payload={confirmUsername:deleteForm.dataset.confirmUsername,reason:deleteForm.dataset.reason,password:deleteForm.elements.password.value,totpCode:deleteForm.elements.totpCode.value};const result=await window.NT.api(`/api/admin/users/${deleteForm.dataset.userId}`,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});show(result.message);deleteForm.reset();deleteForm.hidden=true;deleteForm.dataset.userId='';await loadUsers();}catch(error){show(error.message);deleteForm.elements.password.value='';deleteForm.elements.totpCode.value='';}finally{button.disabled=false;}});
-    $('#owner-delete-cancel')?.addEventListener('click',()=>{deleteForm.reset();deleteForm.hidden=true;deleteForm.dataset.userId='';});
-    const createAdmin=$('#admin-create-form');
-    createAdmin?.addEventListener('submit',async event=>{event.preventDefault();const button=createAdmin.querySelector('button');button.disabled=true;try{const result=await window.NT.api('/api/admin/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:createAdmin.elements.username.value.trim(),email:createAdmin.elements.email.value.trim()})});show(result.message);createAdmin.reset();await loadUsers();}catch(error){show(error.message);}finally{button.disabled=false;}});
-    const serviceForm=$('#service-create-form');
-    serviceForm?.addEventListener('submit',async event=>{event.preventDefault();const button=serviceForm.querySelector('button');button.disabled=true;try{const payload={name:serviceForm.elements.name.value.trim(),category:serviceForm.elements.category.value,description:serviceForm.elements.description.value};if(state.role==='owner'&&serviceForm.elements.priceAmount.value!=='')payload.priceAmount=Number(serviceForm.elements.priceAmount.value);const result=await window.NT.api('/api/admin/services',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});show(result.message);serviceForm.reset();await loadServices();}catch(error){show(error.message);}finally{button.disabled=false;}});
-    const contentForm=$('#content-form');
-    contentForm?.addEventListener('submit',async event=>{event.preventDefault();const key=$('#content-key').value;const button=contentForm.querySelector('button');button.disabled=true;try{const result=await window.NT.api(`/api/admin/content/${encodeURIComponent(key)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:$('#content-value').value,type:'text'})});show(result.message);await loadContent();}catch(error){show(error.message);}finally{button.disabled=false;}});
-    const mediaForm=$('#media-upload-form');
-    mediaForm?.addEventListener('submit',async event=>{event.preventDefault();const file=$('#media-file').files[0];if(!file){show('Choisissez une image.');return;}const button=mediaForm.querySelector('button');button.disabled=true;try{const buffer=await file.arrayBuffer();await window.NT.api('/api/admin/media',{method:'POST',headers:{'Content-Type':file.type},body:buffer});mediaForm.reset();await loadMedia();await loadServices();}catch(error){show(error.message);}finally{button.disabled=false;}});
+  function initGalleryForm() {
+    const form = $('#gallery-form'); if (!form) return;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const file = form.elements.file.files[0];
+      if (file && file.size > 50 * 1024 * 1024) { flash('#gallery-alert', 'Fichier trop lourd (50 Mo maximum).'); return; }
+      const button = form.querySelector('button[type="submit"]'); button.disabled = true; flash('#gallery-alert', 'Envoi en cours…', true);
+      try {
+        await window.NT.api('/api/admin/gallery', { method: 'POST', body: new FormData(form) });
+        form.reset(); flash('#gallery-alert', 'Élément ajouté à la galerie.', true); await loadGallery();
+      } catch (error) { flash('#gallery-alert', error.message); } finally { button.disabled = false; }
+    });
   }
 
-  async function loadPanel(target) {
-    try {
-      if(target==='users-panel')await loadUsers();
-      if(target==='requests-panel')await loadRequests();
-      if(target==='logs-panel')await loadLogs();
-      if(target==='services-panel')await loadServices();
-      if(target==='content-panel')await loadContent();
-      if(target==='media-panel')await loadMedia();
-      if(target==='dashboard')await refreshDashboard();
-    } catch(error) { show(error.message); }
+  async function loadComments() {
+    const status = $('#comment-filter')?.value || '';
+    const items = await window.NT.api(`/api/admin/comments${status ? `?status=${status}` : ''}`);
+    const host = $('#comments-admin-list');
+    host.replaceChildren();
+    if (!items.length) { host.appendChild(textEl('p', 'form-help', 'Aucun commentaire dans cette catégorie.')); return; }
+    const labels = { pending: 'En attente', approved: 'Validé', rejected: 'Refusé' };
+    items.forEach((item) => {
+      const card = textEl('article', 'glass-card nt-comment-admin');
+      const head = textEl('div', 'nt-comment-head');
+      head.append(textEl('strong', '', item.authorName), textEl('span', `status-pill status-${item.status}`, labels[item.status]));
+      if (item.rating) head.appendChild(textEl('span', 'nt-comment-stars', '★'.repeat(item.rating)));
+      const date = textEl('small', 'form-help', new Date(item.createdAt).toLocaleString('fr-FR'));
+      const actions = textEl('div', 'actions');
+      const make = (label, cls, handler) => { const b = textEl('button', `btn ${cls}`, label); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { await handler(); await Promise.all([loadComments(), loadStats()]); } catch (error) { show(error.message); b.disabled = false; } }); return b; };
+      const setStatus = (value) => () => window.NT.api(`/api/admin/comments/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: value }) });
+      if (item.status !== 'approved') actions.appendChild(make('Valider', 'btn-primary', setStatus('approved')));
+      if (item.status !== 'rejected') actions.appendChild(make('Refuser', 'btn-secondary', setStatus('rejected')));
+      actions.appendChild(make('Supprimer', 'btn-secondary', async () => { if (window.confirm('Supprimer ce commentaire définitivement ?')) await window.NT.api(`/api/admin/comments/${item.id}`, { method: 'DELETE' }); }));
+      card.append(head, textEl('p', '', item.message), date, actions);
+      host.appendChild(card);
+    });
+  }
+
+  async function logout() {
+    try { await window.NT.api('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+    location.href = '/admin-login.html';
   }
 
   function initTabs() {
@@ -442,12 +449,17 @@
       tab.classList.add('active'); tab.setAttribute('aria-selected', 'true');
       const panel = $(`#${tab.dataset.target}`);
       if (panel) panel.hidden = false;
-      loadPanel(tab.dataset.target);
+      if (tab.dataset.target === 'dashboard') refreshDashboard();
+      if (tab.dataset.target === 'gallery-panel') loadGallery().catch((error) => show(error.message));
+      if (tab.dataset.target === 'comments-panel') loadComments().catch((error) => show(error.message));
     }));
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
     initTabs();
+    initGalleryForm();
+    $('#admin-logout')?.addEventListener('click', logout);
+    $('#comment-filter')?.addEventListener('change', () => loadComments().catch((error) => show(error.message)));
     $('#request-filter').addEventListener('change', () => loadRequests().catch((error) => show(error.message)));
     $('#request-search').addEventListener('input', () => loadRequests().catch((error) => show(error.message)));
     $('#chart-period')?.addEventListener('change', loadCharts);
@@ -460,16 +472,11 @@
     }, 60000);
     try {
       const me = await window.NT.api('/api/auth/me');
-      if (!me.authenticated || !['admin','owner'].includes(me.role)) { location.href = '/login.html'; return; }
-      state.role = me.role;
-      $$('.owner-only').forEach(element => { if(element.dataset.startHidden!=='true')element.hidden = state.role !== 'owner'; });
-      $$('#content-key option.owner-only').forEach(element => { element.hidden = state.role !== 'owner'; });
-      initOwnerAndContentForms();
-      await Promise.all([refreshDashboard(),loadUsers(),loadRequests(),loadLogs(),loadContent(),loadMedia()]);
-      await loadServices();
+      if (!me.authenticated || !me.owner) { location.href = '/admin-login.html'; return; }
+      await Promise.all([refreshDashboard(), loadUsers(), loadRequests(), loadLogs()]);
     } catch (error) {
       show(error.message);
-      setTimeout(() => { location.href = '/login.html'; }, 1000);
+      setTimeout(() => { location.href = '/admin-login.html'; }, 1000);
     }
   });
 })();

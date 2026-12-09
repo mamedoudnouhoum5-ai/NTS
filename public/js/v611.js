@@ -3,7 +3,7 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const THEMES = new Set(['light', 'aurora', 'dark']);
+  const THEMES = new Set(['aurora', 'dark']);
   const DEFAULT_ACCENT = '#176b4e';
   const WIDGET_IDS = ['stat-users', 'stat-open-requests', 'stat-completed', 'stat-alerts', 'stat-revenue', 'client-total', 'client-open', 'client-completed', 'client-unread'];
   const state = { authenticated: false, admin: false, preferences: null, searchAbort: null, searchTimer: null, motion: null };
@@ -36,7 +36,7 @@
   async function persistPreferences(patch = {}) {
     const current = state.preferences || {};
     const next = {
-      theme: document.documentElement.dataset.theme || 'light',
+      theme: document.documentElement.dataset.theme || 'aurora',
       accentColor: validAccent(safeStorageGet('nt-accent')) ? safeStorageGet('nt-accent') : DEFAULT_ACCENT,
       widgetLayout: current.widgetLayout || [],
       introSeen: Boolean(current.introSeen),
@@ -85,8 +85,8 @@
     { title: 'Installation et maintenance', detail: 'Paraboles, décodeurs et équipements', href: '/services2.html', terms: 'antenne parabole decodeur installation' },
     { title: 'Demande de service', detail: 'Déposer une nouvelle demande', href: '/demande.html', terms: 'demande intervention devis' },
     { title: 'Suivre une demande', detail: 'Consulter le statut avec une référence', href: '/suivre-ma-demande.html', terms: 'suivi référence tracking' },
-    { title: 'Mes demandes', detail: 'Historique des demandes du compte', href: '/mes-demandes.html', terms: 'historique demandes client' },
-    { title: 'Mon profil', detail: 'Coordonnées et préférences', href: '/profil.html', terms: 'profil compte paramètres' },
+    { title: 'Mes demandes', detail: 'Retrouver vos demandes avec votre identifiant', href: '/mes-demandes.html', terms: 'historique demandes identifiant client' },
+    { title: 'Galerie', detail: 'Photos et vidéos de nos réalisations', href: '/galerie.html', terms: 'galerie photos vidéos travaux commentaires avis' },
     { title: 'Réalisations', detail: 'Exemples de travaux', href: '/realisations.html', terms: 'portfolio galerie travaux' },
     { title: 'FAQ', detail: 'Questions fréquentes', href: '/faq.html', terms: 'aide questions' },
     { title: 'Contact', detail: 'Contacter NOUH-TECH SERVICE', href: '/contact.html', terms: 'contact téléphone email' }
@@ -429,42 +429,12 @@
     const localAccent = safeStorageGet('nt-accent');
     if (validAccent(localAccent)) applyAccent(localAccent);
     try {
-      const me = await fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-      const meData = await me.json();
-      state.authenticated = Boolean(me.ok && meData.authenticated);
-      state.admin = state.authenticated && ['admin', 'owner'].includes(meData.role);
-      if (state.authenticated) {
-        const result = await window.NT.api('/api/profile/preferences');
-        state.preferences = result.preferences || {};
-        if (!result.hasSaved) {
-          state.preferences = {
-            ...state.preferences,
-            theme: THEMES.has(localTheme) ? localTheme : 'light',
-            accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT,
-            introSeen: safeStorageGet('nt-intro-seen') === '1'
-          };
-          await persistPreferences(state.preferences);
-        }
-        if (THEMES.has(state.preferences.theme) && state.preferences.theme !== document.documentElement.dataset.theme) {
-          document.documentElement.dataset.theme = state.preferences.theme;
-          safeStorageSet('nt-theme', state.preferences.theme);
-          document.documentElement.style.colorScheme = state.preferences.theme === 'light' ? 'light' : 'dark';
-          const color = ({ light: '#F3F7F4', aurora: '#071411', dark: '#111418' })[state.preferences.theme];
-          $$('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
-        }
-        if (validAccent(state.preferences.accentColor)) {
-          applyAccent(state.preferences.accentColor);
-          safeStorageSet('nt-accent', state.preferences.accentColor);
-        }
-        if (!state.preferences.introSeen && safeStorageGet('nt-intro-seen') === '1') {
-          await persistPreferences({ introSeen: true });
-        }
-      } else {
-        state.preferences = { theme: THEMES.has(localTheme) ? localTheme : 'light', accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
-      }
+      state.authenticated = false;
+      state.admin = false;
+      state.preferences = { theme: THEMES.has(localTheme) ? localTheme : 'aurora', accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
     } catch (_) {
       state.authenticated = false;
-      state.preferences = { theme: THEMES.has(localTheme) ? localTheme : 'light', accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
+      state.preferences = { theme: THEMES.has(localTheme) ? localTheme : 'aurora', accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
     }
     setupWidgets();
   }
@@ -543,21 +513,15 @@
   async function loadMotion() {
     const needsMotion = Boolean($('[data-nt-three-scene]') || ['/', '/index.html'].includes(location.pathname));
     if (!needsMotion) return;
-    const installMotion = (module) => {
+    try {
+      const module = await import('/assets/v611-motion.js');
       state.motion = module.default || window.NTMotion || null;
       window.NTMotion = state.motion || window.NTMotion;
       window.NTMotion?.initReveal?.();
       window.NTMotion?.initPageTransitions?.();
       $$('[data-nt-three-scene]').forEach((element) => window.NTMotion?.initScene?.(element));
-    };
-    try {
-      installMotion(await import('/assets/v611-motion.bundle.js'));
     } catch (_) {
-      try {
-        installMotion(await import('/assets/v611-motion.js'));
-      } catch (_) {
-        document.documentElement.classList.add('nt-motion-fallback');
-      }
+      document.documentElement.classList.add('nt-motion-fallback');
     }
   }
 

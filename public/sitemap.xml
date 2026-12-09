@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>http://localhost:3000/</loc></url>
+  <url><loc>http://localhost:3000/services1.html</loc></url>
+  <url><loc>http://localhost:3000/services2.html</loc></url>
+  <url><loc>http://localhost:3000/realisations.html</loc></url>
+  <url><loc>http://localhost:3000/comment-ca-marche.html</loc></url>
+  <url><loc>http://localhost:3000/suivre-ma-demande.html</loc></url>
+  <url><loc>http://localhost:3000/faq.html</loc></url>
+  <url><loc>http://localhost:3000/zones-intervention.html</loc></url>
+  <url><loc>http://localhost:3000/ressources.html</loc></url>
+  <url><loc>http://localhost:3000/a-propos.html</loc></url>
+  <url><loc>http://localhost:3000/contact.html</loc></url>
+  <url><loc>http://localhost:3000/mentions-legales.html</loc></url>
+  <url><loc>http://localhost:3000/politique-confidentialite.html</loc></url>
+</urlset>

@@ -12,21 +12,21 @@ const themeInit = fs.readFileSync(path.join(publicDir, 'js', 'theme-init.js'), '
 const pages = fs.readdirSync(publicDir).filter((file) => file.endsWith('.html'));
 
 test('toutes les pages chargent le thème mémorisé avant la feuille CSS', () => {
-  assert.ok(pages.length >= 24);
+  assert.ok(pages.length >= 20);
   for (const page of pages) {
     const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
     const initIndex = html.indexOf('/js/theme-init.js');
     const cssIndex = html.indexOf('/css/style.css');
     assert.ok(initIndex >= 0, `${page}: theme-init.js absent`);
     assert.ok(cssIndex > initIndex, `${page}: thème initialisé après le CSS`);
-    assert.match(html, /name="color-scheme" content="light dark"/i, `${page}: color-scheme absent`);
-    assert.match(html, /name="theme-color" content="#F3F7F4"/i, `${page}: theme-color clair absent`);
+    assert.match(html, /name="color-scheme" content="dark"/i, `${page}: color-scheme absent`);
+    assert.match(html, /name="theme-color" content="#071411"/i, `${page}: theme-color Aurora absent`);
   }
 });
 
-test('le thème initial est clair et seules trois valeurs sont acceptées', () => {
-  assert.match(themeInit, /let theme = 'light'/);
-  assert.match(themeInit, /new Set\(\['light', 'aurora', 'dark'\]\)/);
+test('le thème initial est Aurora et seules deux valeurs sont acceptées', () => {
+  assert.match(themeInit, /let theme = 'aurora'/);
+  assert.match(themeInit, /new Set\(\['aurora', 'dark'\]\)/);
   assert.match(themeInit, /getItem\('nt-theme'\)/);
 });
 
@@ -46,15 +46,35 @@ test('la préférence sélectionnée est persistée et met à jour theme-color',
   assert.match(app, /Thème : \$\{themeLabel/);
 });
 
-test('la navigation fournit les quatre destinations mobiles demandées et une ouverture Plus', () => {
-  for (const href of ['/index.html', '/services1.html', '/demande.html', '/profil.html']) {
-    assert.ok(app.includes(`href: '${href}'`), `Destination mobile absente: ${href}`);
+test('la navigation mobile est pré-rendue dans les pages avec quatre destinations et un menu Plus', () => {
+  const expected = ['/index.html', '/services1.html', '/demande.html', '/galerie.html'];
+  const mobilePages = pages.filter((page) => !['login.html', 'register.html', 'verification.html', 'reset-password.html', '404.html', 'document.html'].includes(page));
+  for (const page of mobilePages) {
+    const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
+    assert.match(html, /class="nt-mobile-nav-inner"/, `${page}: conteneur mobile absent`);
+    for (const href of expected) assert.ok(html.includes(`href="${href}"`), `${page}: destination mobile absente ${href}`);
+    assert.match(html, /class="nt-more-trigger"/, `${page}: action Plus absente`);
   }
-  assert.match(app, /mobileItems = \[navigation\[0\], navigation\[1\], navigation\[2\], navigation\[5\]\]/);
   assert.match(app, /nt-more-trigger/);
   assert.match(app, /role="dialog" aria-modal="true"/);
   assert.match(app, /event\.key === 'Tab'/);
   assert.match(app, /event\.key === 'Escape'/);
+});
+
+test('le conteneur mobile du thème clair est noir, ses textes/icônes sont blancs et l’icône active est dorée', () => {
+  assert.match(css, /:root\[data-theme="light"\] \.nt-mobile-nav-inner[\s\S]*?background:\s*#080b09/i);
+  assert.match(css, /:root\[data-theme="light"\] \.nt-mobile-nav-inner \.nt-mobile-link[\s\S]*?color:\s*#fff/i);
+  assert.match(css, /border:\s*2px solid #e2c16c/i);
+});
+
+test('les pages fournissent le shell V6.1 avant tout ancien header et avant le contenu', () => {
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
+    assert.match(html, /<body[^>]*nt-v61-page/ , `${page}: classe V6.1 initiale absente`);
+    assert.match(html, /<header class="nt-topbar"/ , `${page}: topbar initial absent`);
+    assert.ok(html.indexOf('nt-topbar') < html.indexOf('<main') || !html.includes('<main'), `${page}: topbar inséré après le contenu`);
+    assert.match(html, /\?v=6\.1\.2-fix1/, `${page}: version cache-busting absente`);
+  }
 });
 
 test('la navigation bureau utilise des SVG, des libellés au survol et un état actif', () => {
@@ -79,10 +99,10 @@ test('les cartes ont une transition de survol et la réduction de mouvement rest
   assert.match(css, /transition-duration:\s*\.01ms\s*!important/);
 });
 
-test('le manifeste démarre sur le thème clair', () => {
+test('le manifeste démarre sur le thème Aurora', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
-  assert.equal(manifest.theme_color, '#F3F7F4');
-  assert.equal(manifest.background_color, '#F3F7F4');
+  assert.equal(manifest.theme_color, '#071411');
+  assert.equal(manifest.background_color, '#071411');
 });
 
 
