@@ -1,8 +1,8 @@
 'use strict';
 // Service worker minimal : met en cache la coquille statique du site (CSS, JS, images)
 // et n'intercepte jamais l'API, les pages privées ni les envois de formulaire.
-const CACHE = 'nts-static-v6-5';
-const SHELL = ['/offline/index.html', '/logo-192.png', '/logo-512.png', '/logo.webp'];
+const CACHE = 'nts-static-v6-6';
+const SHELL = ['/offline/index.html', '/offline/offline.css', '/logo-192.png', '/logo-512.png', '/logo.webp'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

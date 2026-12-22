@@ -1,0 +1,28 @@
+/* Page hors connexion : thème sombre unique, sans style intégré (bloqué par la CSP du serveur). */
+html {
+  color-scheme: dark;
+}
+body {
+  font-family: system-ui, sans-serif;
+  display: grid;
+  place-content: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  background: #0d1422;
+  color: #edf3fc;
+}
+img {
+  width: 96px;
+  margin: 0 auto 16px;
+}
+a {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #2e5bff;
+  color: #fff;
+  text-decoration: none;
+}
