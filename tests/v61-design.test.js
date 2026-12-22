@@ -60,6 +60,16 @@ test('le manifeste démarre sur le thème sombre', () => {
   assert.equal(manifest.background_color, '#0d1422');
 });
 
+test('configuration App d’abord : la PWA démarre sur Nouvelle demande', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
+  assert.equal(manifest.id, '/demande.html');
+  assert.equal(manifest.start_url, '/demande.html');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.scope, '/');
+  const shortcutUrls = manifest.shortcuts.map((shortcut) => shortcut.url);
+  assert.deepEqual(shortcutUrls, ['/mes-demandes.html', '/suivre-ma-demande.html', '/galerie.html']);
+});
+
 test('les couleurs essentielles du thème sombre restent accessibles', () => {
   const block = css.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/);
   assert.ok(block, 'Tokens du thème sombre introuvables');

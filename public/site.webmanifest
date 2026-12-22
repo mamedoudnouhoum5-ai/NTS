@@ -1,10 +1,10 @@
 {
-  "id": "/index.html",
+  "id": "/demande.html",
   "name": "NOUH-TECH SERVICE",
   "short_name": "NOUH-TECH",
   "lang": "fr",
-  "description": "Services techniques et numériques au Togo : demandes, suivi, galerie.",
-  "start_url": "/index.html",
+  "description": "NOUH-TECH SERVICE : déposez une demande, suivez vos interventions et consultez la galerie.",
+  "start_url": "/demande.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -32,12 +32,12 @@
   ],
   "shortcuts": [
     {
-      "name": "Nouvelle demande",
-      "url": "/demande.html"
-    },
-    {
       "name": "Mes demandes",
       "url": "/mes-demandes.html"
+    },
+    {
+      "name": "Suivre une demande",
+      "url": "/suivre-ma-demande.html"
     },
     {
       "name": "Galerie",
