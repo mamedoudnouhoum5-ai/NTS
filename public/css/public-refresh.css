@@ -68,6 +68,84 @@ body.nt-public-refresh .navbar {
   box-shadow: 0 6px 24px rgba(25, 42, 74, .06);
 }
 
+body.nt-public-refresh .nt-topbar {
+  color: var(--text);
+  background: var(--header-surface);
+  border-bottom-color: var(--line);
+  box-shadow: 0 8px 26px rgba(25, 42, 74, .07);
+}
+
+body.nt-public-refresh .nt-brand,
+body.nt-public-refresh .nt-page-heading {
+  color: var(--text) !important;
+}
+
+body.nt-public-refresh .nt-theme-toggle {
+  color: var(--text);
+  background: #fff;
+  border-color: var(--line);
+}
+
+body.nt-public-refresh .nt-theme-toggle:hover {
+  background: #f2f5ff;
+}
+
+body.nt-public-refresh .nt-sidebar {
+  color: var(--text);
+  background: rgba(255, 255, 255, .96);
+  border-color: var(--line);
+  box-shadow: 0 14px 36px rgba(25, 42, 74, .12);
+}
+
+body.nt-public-refresh .nt-sidebar-mark {
+  background: #f3f6fc;
+  border-color: var(--line);
+}
+
+body.nt-public-refresh .nt-side-link {
+  color: #52617b !important;
+}
+
+body.nt-public-refresh .nt-side-link:hover {
+  color: var(--accent) !important;
+  background: var(--accent-soft);
+}
+
+body.nt-public-refresh .nt-side-link.is-active,
+body.nt-public-refresh .nt-side-link[aria-current="page"] {
+  color: #fff !important;
+  background: var(--accent);
+  box-shadow: 0 5px 14px rgba(46, 91, 255, .2);
+}
+
+body.nt-public-refresh .nt-side-link::after {
+  color: #fff;
+  background: #1c2d53;
+  border-color: rgba(255, 255, 255, .12);
+}
+
+body.nt-public-refresh .nt-sidebar-separator {
+  background: var(--line);
+}
+
+body.nt-public-refresh .nt-mobile-nav {
+  color: var(--text);
+  background: rgba(255, 255, 255, .97);
+  border-top-color: var(--line);
+  box-shadow: 0 -10px 30px rgba(25, 42, 74, .1);
+}
+
+body.nt-public-refresh .nt-mobile-link,
+body.nt-public-refresh .nt-more-trigger {
+  color: var(--muted) !important;
+}
+
+body.nt-public-refresh .nt-mobile-link.is-active,
+body.nt-public-refresh .nt-mobile-link[aria-current="page"] {
+  color: #2348c4 !important;
+  background: #edf2ff;
+}
+
 body.nt-public-refresh .brand-word,
 body.nt-public-refresh .logo {
   color: var(--text);
