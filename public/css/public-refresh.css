@@ -199,3 +199,95 @@ body.nt-public-refresh footer { color: var(--muted); background: var(--surface-g
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Cartes de services Bento : grille asymétrique, catégories et micro-interactions. */
+body.nt-public-refresh .bento-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  align-items: stretch;
+  gap: clamp(14px, 1.8vw, 22px);
+}
+body.nt-public-refresh .bento-card {
+  --category-accent: var(--accent);
+  grid-column: span 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto auto;
+  min-width: 0;
+  padding: clamp(17px, 2vw, 24px);
+  overflow: hidden;
+  border-inline-start: 4px solid color-mix(in srgb, var(--category-accent) 68%, transparent);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+body.nt-public-refresh .bento-card[data-category="tv"] { --category-accent: #2e5bff; }
+body.nt-public-refresh .bento-card[data-category="informatique"] { --category-accent: #7759d6; }
+body.nt-public-refresh .bento-card[data-category="documents"] { --category-accent: #c97923; }
+body.nt-public-refresh .bento-card--featured { grid-column: span 8; }
+body.nt-public-refresh .bento-card > * { grid-column: 1; min-width: 0; }
+body.nt-public-refresh .bento-card .service-img {
+  width: 100%;
+  height: clamp(150px, 18vw, 215px);
+  margin: 0 0 14px;
+  object-fit: cover;
+  background: var(--surface-faint);
+}
+body.nt-public-refresh .bento-card--featured .service-img { height: clamp(180px, 22vw, 250px); }
+body.nt-public-refresh .service-category {
+  justify-self: start;
+  width: fit-content;
+  margin: 0 0 10px;
+  padding: 5px 10px;
+  color: var(--category-accent);
+  background: color-mix(in srgb, var(--category-accent) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--category-accent) 27%, transparent);
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .025em;
+}
+body.nt-public-refresh .bento-card h3 { margin: 0 0 7px; }
+body.nt-public-refresh .bento-card > p { margin: 0 0 12px; }
+body.nt-public-refresh .bento-card .price { margin-top: auto; }
+body.nt-public-refresh .bento-card .service-actions { align-self: end; }
+body.nt-public-refresh .bento-card .service-actions .btn::after {
+  content: "→";
+  display: inline-block;
+  margin-inline-start: 3px;
+  transition: transform .18s ease;
+}
+body.nt-public-refresh .bento-card:focus-within {
+  border-color: var(--category-accent);
+  box-shadow: var(--shadow), 0 0 0 2px var(--accent-border);
+}
+body.nt-public-refresh .bento-card .service-actions .btn:active,
+body.nt-public-refresh .bento-card .service-actions .btn:focus-visible { transform: scale(.98); }
+body.nt-public-refresh .bento-card.nt-reveal {
+  transition: opacity .65s ease var(--nt-reveal-delay, 0ms), transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  body.nt-public-refresh .bento-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--category-accent);
+    box-shadow: var(--shadow), 0 10px 26px color-mix(in srgb, var(--category-accent) 15%, transparent);
+  }
+  body.nt-public-refresh .bento-card:hover .service-img { transform: scale(1.025); }
+  body.nt-public-refresh .bento-card:hover .service-actions .btn::after { transform: translateX(3px); }
+}
+@media (max-width: 980px) {
+  body.nt-public-refresh .bento-card { grid-column: span 3; }
+  body.nt-public-refresh .bento-card--featured { grid-column: span 6; }
+}
+@media (max-width: 680px) {
+  body.nt-public-refresh .bento-grid { grid-template-columns: minmax(0, 1fr); }
+  body.nt-public-refresh .bento-card,
+  body.nt-public-refresh .bento-card--featured { grid-column: 1; }
+  body.nt-public-refresh .bento-card .service-img,
+  body.nt-public-refresh .bento-card--featured .service-img { height: clamp(165px, 52vw, 230px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.nt-public-refresh .bento-card,
+  body.nt-public-refresh .bento-card .service-img,
+  body.nt-public-refresh .bento-card .service-actions .btn::after { transition: none !important; }
+  body.nt-public-refresh .bento-card:hover { transform: none; }
+}

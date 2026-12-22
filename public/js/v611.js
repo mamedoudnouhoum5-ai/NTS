@@ -507,7 +507,11 @@
       if (!host.dataset.ntThreeScene) host.dataset.ntThreeScene = name;
       host.classList.add('nt-three-host');
     });
-    $$('.main .section, main .page-hero, #dashboard .stat-card, #dashboard .kpi-panel').forEach((element) => element.classList.add('nt-reveal'));
+    const revealItems = $$('.main .section, main .section, main .page-hero, main .service-card, main .feature-card, #dashboard .stat-card, #dashboard .kpi-panel');
+    revealItems.forEach((element, index) => {
+      element.classList.add('nt-reveal');
+      if (element.matches('.service-card, .feature-card')) element.style.setProperty('--nt-reveal-delay', `${Math.min(index, 6) * 55}ms`);
+    });
   }
 
   async function loadMotion() {
