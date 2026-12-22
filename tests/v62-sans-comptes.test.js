@@ -174,14 +174,16 @@ test('API HTTP : protections et validations sans accès à la base', async () =>
   } finally { await new Promise((resolve) => server.close(resolve)); }
 });
 
-test('le thème clair est retiré : seuls Stylé (Aurora) et Sombre restent', () => {
+test('le thème clair est le défaut et les deux thèmes sont commutables', () => {
   const init = read('public/js/theme-init.js'), app = read('public/js/app.js'), v = read('public/js/v611.js');
-  assert.match(init, /let theme = 'aurora'/);
-  assert.match(init, /new Set\(\['aurora', 'dark'\]\)/);
-  assert.doesNotMatch(app, /value: 'light'/);
-  assert.doesNotMatch(v, /'light'/);
+  assert.match(init, /let theme = 'light'/);
+  assert.match(init, /new Set\(\['light', 'dark'\]\)/);
+  assert.match(app, /const next = current === 'dark' \? 'light' : 'dark'/);
+  assert.match(app, /applyTheme\(next, true\)/);
+  assert.match(v, /new Set\(\['light', 'dark'\]\)/);
+  assert.match(v, /input\.addEventListener\('input', \(\) => applyAccent\(input\.value, true\)\)/);
   for (const f of fs.readdirSync(path.join(root, 'public')).filter((x) => x.endsWith('.html'))) {
-    assert.match(read(`public/${f}`), /<html lang="fr" data-theme="aurora">/, `${f}: thème par défaut`);
+    assert.match(read(`public/${f}`), /<html lang="fr" data-theme="light">/, `${f}: thème par défaut`);
   }
-  assert.equal(JSON.parse(read('public/site.webmanifest')).theme_color, '#071411');
+  assert.equal(JSON.parse(read('public/site.webmanifest')).theme_color, '#f5f7fb');
 });

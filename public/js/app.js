@@ -162,118 +162,41 @@
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'nt-theme-toggle';
-    toggle.setAttribute('aria-haspopup', 'true');
-    toggle.setAttribute('aria-controls', 'nt-theme-menu');
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Choisir le thème d’affichage');
-    const current = document.documentElement.dataset.theme || 'aurora';
-    toggle.appendChild(icon(current === 'dark' ? 'moon' : 'sparkle'));
+    toggle.setAttribute('aria-pressed', 'false');
+
     const toggleLabel = document.createElement('span');
     toggleLabel.className = 'nt-theme-toggle-label';
-    toggleLabel.textContent = `Thème : ${themeLabel(current)}`;
-    toggle.appendChild(toggleLabel);
 
-    const menu = document.createElement('div');
-    menu.id = 'nt-theme-menu';
-    menu.className = 'nt-theme-menu';
-    menu.setAttribute('role', 'radiogroup');
-    menu.hidden = true;
-    menu.setAttribute('aria-label', 'Thèmes disponibles');
-    const options = [
-      { value: 'aurora', label: 'Stylé', detail: 'Identité Aurora', glyph: 'sparkle' },
-      { value: 'dark', label: 'Sombre', detail: 'Contraste nocturne', glyph: 'moon' }
-    ];
-    options.forEach((option) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'nt-theme-option';
-      button.dataset.theme = option.value;
-      button.setAttribute('role', 'radio');
-      button.setAttribute('aria-checked', String(option.value === current));
-      button.appendChild(icon(option.glyph));
-      const copy = document.createElement('span');
-      copy.className = 'nt-theme-option-copy';
-      const name = document.createElement('strong');
-      name.textContent = option.label;
-      const detail = document.createElement('small');
-      detail.textContent = option.detail;
-      copy.append(name, detail);
-      button.appendChild(copy);
-      const check = document.createElement('span');
-      check.className = 'nt-theme-check';
-      check.textContent = '✓';
-      check.setAttribute('aria-hidden', 'true');
-      button.appendChild(check);
-      button.addEventListener('click', () => {
-        applyTheme(option.value, true);
-        toggleLabel.textContent = `Thème : ${themeLabel(option.value)}`;
-        toggle.replaceChildren(icon(option.glyph), toggleLabel);
-        $$('.nt-theme-option', menu).forEach((candidate) => candidate.setAttribute('aria-checked', String(candidate.dataset.theme === option.value)));
-        menu.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.focus();
-      });
-      menu.appendChild(button);
-    });
-    const positionMenu = () => {
-      const rect = toggle.getBoundingClientRect();
-      const mobile = window.matchMedia('(max-width: 640px)').matches;
-      const margin = 14;
-      menu.style.position = 'fixed';
-      menu.style.top = `${Math.max(8, Math.round(rect.bottom + 10))}px`;
-      menu.style.boxSizing = 'border-box';
-      if (mobile) {
-        menu.style.left = '50%';
-        menu.style.right = 'auto';
-        menu.style.width = `min(390px, calc(100vw - ${margin * 2}px))`;
-        menu.style.maxWidth = `calc(100vw - ${margin * 2}px)`;
-        menu.style.transform = 'translateX(-50%)';
-      } else {
-        menu.style.left = 'auto';
-        menu.style.right = `${Math.max(margin, Math.round(window.innerWidth - rect.right))}px`;
-        menu.style.width = '270px';
-        menu.style.maxWidth = `calc(100vw - ${margin * 2}px)`;
-        menu.style.transform = 'none';
-      }
+    const updateToggle = (theme) => {
+      const isDark = theme === 'dark';
+      toggle.replaceChildren(icon(isDark ? 'moon' : 'sun'), toggleLabel);
+      toggleLabel.textContent = `Mode ${themeLabel(theme).toLowerCase()}`;
+      toggle.setAttribute('aria-pressed', String(isDark));
+      toggle.setAttribute('aria-label', isDark ? 'Passer au thème clair' : 'Passer au thème sombre');
+      toggle.title = isDark ? 'Passer au thème clair' : 'Passer au thème sombre';
     };
-    const repositionMenu = () => { if (!menu.hidden) positionMenu(); };
-    window.addEventListener('resize', repositionMenu, { passive: true });
-    window.addEventListener('scroll', repositionMenu, { passive: true, capture: true });
+
+    updateToggle(document.documentElement.dataset.theme || 'light');
     toggle.addEventListener('click', () => {
-      const open = menu.hidden;
-      if (open) positionMenu();
-      menu.hidden = !open;
-      toggle.setAttribute('aria-expanded', String(open));
-      if (open) $('.nt-theme-option[aria-checked="true"]', menu)?.focus();
+      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+      updateToggle(next);
     });
-    document.addEventListener('click', (event) => {
-      if (!wrap.contains(event.target) && !menu.contains(event.target)) {
-        menu.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-      }
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !menu.hidden) {
-        menu.hidden = true;
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.focus();
-      }
-    });
-    wrap.append(toggle);
-    document.body.appendChild(menu);
+    wrap.appendChild(toggle);
     return wrap;
   }
 
   function themeLabel(theme) {
-    return ({ aurora: 'Stylé', dark: 'Sombre' })[theme] || 'Stylé';
+    return ({ light: 'Clair', dark: 'Sombre' })[theme] || 'Clair';
   }
 
   function applyTheme(theme, persist = false) {
-    const allowed = ['aurora', 'dark'];
-    const selected = allowed.includes(theme) ? theme : 'aurora';
+    const allowed = ['light', 'dark'];
+    const selected = allowed.includes(theme) ? theme : 'light';
     document.documentElement.dataset.theme = selected;
-    document.documentElement.style.colorScheme = 'dark';
-    const color = ({ aurora: '#071411', dark: '#111418' })[selected];
+    document.documentElement.style.colorScheme = selected;
+    const color = ({ light: '#f5f7fb', dark: '#0d1422' })[selected];
     $$('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
     if (persist) {
       try { localStorage.setItem('nt-theme', selected); } catch (_) { /* Fonctionne sans persistance si le stockage est bloqué. */ }
@@ -366,7 +289,7 @@
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
   document.addEventListener('DOMContentLoaded', () => {
-    applyTheme(document.documentElement.dataset.theme || 'aurora');
+    applyTheme(document.documentElement.dataset.theme || 'light');
     buildNavigation();
     initLogout();
     refreshSessionUI();

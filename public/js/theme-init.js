@@ -1,17 +1,17 @@
-/* V6.1: applique le thème mémorisé avant le rendu CSS pour éviter un flash de thème. */
+/* Applique le thème mémorisé avant le rendu CSS pour éviter un flash de thème. */
 (() => {
   'use strict';
-  const allowed = new Set(['aurora', 'dark']);
-  let theme = 'aurora';
+  const allowed = new Set(['light', 'dark']);
+  let theme = 'light';
   try {
     const saved = window.localStorage.getItem('nt-theme');
     if (allowed.has(saved)) theme = saved;
   } catch (_) {
-    /* Le thème Stylé reste utilisé si le stockage navigateur est indisponible. */
+    /* Le thème clair reste utilisé si le stockage navigateur est indisponible. */
   }
   document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = 'dark';
-  const themeColor = ({ aurora: '#071411', dark: '#111418' })[theme];
+  document.documentElement.style.colorScheme = theme;
+  const themeColor = ({ light: '#f5f7fb', dark: '#0d1422' })[theme];
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColor));
   try {
     const accent = window.localStorage.getItem('nt-accent');

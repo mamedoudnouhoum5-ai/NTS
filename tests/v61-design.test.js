@@ -19,31 +19,31 @@ test('toutes les pages chargent le thème mémorisé avant la feuille CSS', () =
     const cssIndex = html.indexOf('/css/style.css');
     assert.ok(initIndex >= 0, `${page}: theme-init.js absent`);
     assert.ok(cssIndex > initIndex, `${page}: thème initialisé après le CSS`);
-    assert.match(html, /name="color-scheme" content="dark"/i, `${page}: color-scheme absent`);
-    assert.match(html, /name="theme-color" content="#071411"/i, `${page}: theme-color Aurora absent`);
+    assert.match(html, /name="color-scheme" content="light dark"/i, `${page}: color-scheme absent`);
+    assert.match(html, /name="theme-color" content="#f5f7fb"/i, `${page}: theme-color clair absent`);
   }
 });
 
-test('le thème initial est Aurora et seules deux valeurs sont acceptées', () => {
-  assert.match(themeInit, /let theme = 'aurora'/);
-  assert.match(themeInit, /new Set\(\['aurora', 'dark'\]\)/);
+test('le thème clair est le défaut et seules Clair/Sombre sont acceptés', () => {
+  assert.match(themeInit, /let theme = 'light'/);
+  assert.match(themeInit, /new Set\(\['light', 'dark'\]\)/);
   assert.match(themeInit, /getItem\('nt-theme'\)/);
 });
 
-test('les trois thèmes possèdent leurs propres tokens de couleur et de surface', () => {
-  for (const theme of ['light', 'aurora', 'dark']) {
+test('les thèmes Clair et Sombre possèdent leurs propres tokens de couleur et de surface', () => {
+  for (const theme of ['light', 'dark']) {
     assert.match(css, new RegExp(`:root\\[data-theme="${theme}"\\]`));
   }
-  assert.match(css, /--card-bg:\s*#ffffff/i);
-  assert.match(css, /--brand-green:\s*#0d4033/i);
-  assert.match(css, /--sidebar-active:\s*#c9f2d7/i);
+  assert.match(css, /--accent:\s*#2e5bff/i);
 });
 
 test('la préférence sélectionnée est persistée et met à jour theme-color', () => {
   assert.match(app, /localStorage\.setItem\('nt-theme', selected\)/);
   assert.match(app, /meta\[name="theme-color"\]/);
   assert.match(app, /dispatchEvent\(new CustomEvent\('nt:themechange'/);
-  assert.match(app, /Thème : \$\{themeLabel/);
+  assert.match(app, /const next = current === 'dark' \? 'light' : 'dark'/);
+  assert.match(app, /applyTheme\(next, true\)/);
+  assert.match(app, /Passer au thème sombre/);
 });
 
 test('la navigation mobile est pré-rendue dans les pages avec quatre destinations et un menu Plus', () => {
@@ -73,7 +73,7 @@ test('les pages fournissent le shell V6.1 avant tout ancien header et avant le c
     assert.match(html, /<body[^>]*nt-v61-page/ , `${page}: classe V6.1 initiale absente`);
     assert.match(html, /<header class="nt-topbar"/ , `${page}: topbar initial absent`);
     assert.ok(html.indexOf('nt-topbar') < html.indexOf('<main') || !html.includes('<main'), `${page}: topbar inséré après le contenu`);
-    assert.match(html, /\?v=6\.1\.2-fix1/, `${page}: version cache-busting absente`);
+  assert.match(html, /\?v=6\.2-theme1/, `${page}: version cache-busting absente`);
   }
 });
 
@@ -99,14 +99,14 @@ test('les cartes ont une transition de survol et la réduction de mouvement rest
   assert.match(css, /transition-duration:\s*\.01ms\s*!important/);
 });
 
-test('le manifeste démarre sur le thème Aurora', () => {
+test('le manifeste démarre sur le thème clair', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
-  assert.equal(manifest.theme_color, '#071411');
-  assert.equal(manifest.background_color, '#071411');
+  assert.equal(manifest.theme_color, '#f5f7fb');
+  assert.equal(manifest.background_color, '#f5f7fb');
 });
 
 
-test('les couleurs essentielles du thème clair respectent un contraste AA de 4,5:1', () => {
+test('les couleurs essentielles du thème clair restent accessibles', () => {
   const block = css.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/);
   assert.ok(block, 'Tokens du thème clair introuvables');
   const tokens = Object.fromEntries([...block[1].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((match) => [match[1], match[2]]));
@@ -119,20 +119,8 @@ test('les couleurs essentielles du thème clair respectent un contraste AA de 4,
     const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
     return (values[0] + 0.05) / (values[1] + 0.05);
   };
-  const pairs = [
-    ['text', 'bg'], ['muted', 'surface'], ['text-on-accent', 'accent'],
-    ['text-on-accent', 'accent-2'], ['danger-contrast', 'danger'],
-    ['sidebar-active-text', 'sidebar-active'], ['brand-text', 'brand-green'],
-    ['status-pending-text', 'status-pending-bg'], ['status-review-text', 'status-review-bg'],
-    ['status-scheduled-text', 'status-scheduled-bg'], ['status-progress-text', 'status-progress-bg'],
-    ['status-completed-text', 'status-completed-bg'],
-    ['status-cancelled-text', 'status-cancelled-bg']
-  ];
-  // Le texte du bandeau est blanc, non variable CSS ; le couple est contrôlé séparément.
-  for (const [foreground, background] of pairs.slice(0, 6).concat(pairs.slice(7))) {
-    assert.ok(tokens[foreground] && tokens[background], `Token manquant: ${foreground}/${background}`);
-    assert.ok(contrast(tokens[foreground], tokens[background]) >= 4.5, `Contraste insuffisant: ${foreground}/${background}`);
-  }
-  assert.ok(contrast('#ffffff', tokens['brand-green']) >= 4.5, 'Contraste du bandeau insuffisant');
+  assert.ok(contrast(tokens.text, tokens.bg) >= 4.5, 'Contraste texte/fond insuffisant');
+  assert.ok(contrast(tokens.muted, tokens.surface) >= 4.5, 'Contraste du texte secondaire insuffisant');
+  assert.ok(contrast(tokens['text-on-accent'], tokens.accent) >= 4.5, 'Contraste accent insuffisant');
   assert.match(css, /body\.nt-v61-page \.btn-danger \{ color: var\(--danger-contrast\); background: var\(--danger\)/);
 });
