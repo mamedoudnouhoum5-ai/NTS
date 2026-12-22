@@ -37,7 +37,9 @@ jobs:
           java-version: 21
 
       - name: Installer le SDK Android
-        uses: android-actions/setup-android@v3
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Installer les dépendances du projet
         run: npm ci
