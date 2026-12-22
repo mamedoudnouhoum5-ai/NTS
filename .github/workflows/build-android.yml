@@ -1,0 +1,85 @@
+name: Build Android (App NOUH-TECH)
+
+# Construit un APK signé téléchargeable à chaque push sur main ou sur la
+# branche de travail Manus, ainsi qu'à la demande (bouton « Run workflow »).
+on:
+  push:
+    branches: [main, "manus/public-design-refresh"]
+    paths:
+      - "public/**"
+      - "android/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer Java 21 (requis par Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Installer le SDK Android
+        uses: android-actions/setup-android@v3
+
+      - name: Installer les dépendances du projet
+        run: npm ci
+
+      - name: Synchroniser Capacitor (Android)
+        run: npx cap sync android
+
+      - name: Préparer la signature de release
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
+            {
+              echo "storeFile=../release.keystore"
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyAlias=$ANDROID_KEY_ALIAS"
+              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+            } > android/keystore.properties
+            echo "Signature release configurée depuis les secrets GitHub."
+          else
+            echo "Aucun secret de signature : build de test (debug) uniquement."
+          fi
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Construire l'APK de release (ou debug si pas de signature)
+        working-directory: android
+        run: |
+          if [ -f keystore.properties ]; then
+            ./gradlew assembleRelease
+          else
+            ./gradlew assembleDebug
+          fi
+
+      - name: Publier l'APK en artefact téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: nouh-tech-android
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 90

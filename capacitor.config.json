@@ -1,0 +1,12 @@
+{
+  "appId": "com.nouhtech.service",
+  "appName": "NOUH-TECH",
+  "webDir": "public",
+  "server": {
+    "url": "https://nouh-tech-service.onrender.com/services1.html",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -5,3 +5,14 @@ npm-debug.log*
 backups/
 data/*
 !data/.gitkeep
+
+# --- Application mobile Android (Capacitor) : artefacts et secrets de signature ---
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+android/keystore.properties
+android/release.keystore
+*.keystore
+*.jks

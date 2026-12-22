@@ -53,6 +53,24 @@ Le site est une PWA (manifeste, icônes, service worker) configurée en **mode A
 
 Publication de l'App d'abord, site vitrine ensuite : mettre le serveur en ligne sur Render (voir ci-dessus), ouvrir le site en https sur le téléphone pour installer la PWA, ou générer un APK avec PWABuilder (pwabuilder.com) puis « Android ». Le serveur doit rester en ligne : l'APK n'embarque pas Express ni la base de données, il ouvre le site en mode application. Les pages vitrines restent accessibles mais ne sont pas mises en avant tant que l'App est publiée seule.
 
+### Application mobile seule (APK Android, Capacitor)
+
+L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK directement sur le serveur en ligne (`server.url` → page Services), sans embarquer le site vitrine. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
+
+1. Mettre le serveur en ligne sur Render ; vérifier que l'adresse du service correspond à `server.url` dans `capacitor.config.json` (adapter si Render donne une autre URL).
+2. Générer la clé de signature **une seule fois** et la garder précieusement (perdue = impossible de mettre à jour l'App) :
+
+   ```bash
+   keytool -genkeypair -v -keystore android/release.keystore -alias nouhtech -keyalg RSA -keysize 2048 -validity 10000
+   base64 -w 0 android/release.keystore   # à coller dans le secret GitHub ci-dessous
+   ```
+
+3. Dans GitHub (**Settings → Secrets and variables → Actions**), créer les secrets : `ANDROID_KEYSTORE_BASE64` (le contenu base64 ci-dessus), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`nouhtech`), `ANDROID_KEY_PASSWORD`. Ne jamais committer le fichier `.keystore` (il est dans `.gitignore`).
+4. Le workflow `.github/workflows/build-android.yml` construit automatiquement un **APK de release signé** à chaque push sur `main` ou sur la branche de travail Manus : onglet **Actions** du dépôt → exécution « Build Android » → artefact `nouh-tech-android` téléchargeable. Sans secrets de signature, il produit un APK de test (debug) à ne pas distribuer.
+5. Distribuer l'APK aux clients (téléchargement direct) ou le publier plus tard sur le Play Store.
+
+Build local (avec le SDK Android installé) : `npm ci && npx cap sync android && cd android && ./gradlew assembleRelease`.
+
 ## Base de données
 
 Tables : `owners`, `sessions`, `clients`, `client_devices`, `requests`, `request_events`, `security_logs`, `rate_limit_counters`, `gallery_items`, `comments`, et le bucket de stockage `gallery`. La sécurité par ligne (RLS) est activée sans politique publique : seul le serveur (clé `service_role`) lit et écrit.
