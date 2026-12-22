@@ -1,18 +1,10 @@
-/* Applique le thème mémorisé avant le rendu CSS pour éviter un flash de thème. */
+/* Initialise la couleur d'accentuation mémorisée avant le rendu CSS.
+   Le site utilise un thème sombre unique (data-theme="dark" dans le HTML) :
+   aucun basculement de thème n'est proposé. */
 (() => {
   'use strict';
-  const allowed = new Set(['light', 'dark']);
-  let theme = 'light';
-  try {
-    const saved = window.localStorage.getItem('nt-theme');
-    if (allowed.has(saved)) theme = saved;
-  } catch (_) {
-    /* Le thème clair reste utilisé si le stockage navigateur est indisponible. */
-  }
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  const themeColor = ({ light: '#f5f7fb', dark: '#0d1422' })[theme];
-  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColor));
+  document.documentElement.dataset.theme = 'dark';
+  document.documentElement.style.colorScheme = 'dark';
   try {
     const accent = window.localStorage.getItem('nt-accent');
     if (typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent)) {
@@ -24,5 +16,5 @@
       document.documentElement.style.setProperty('--text-on-accent', (1.05 / (luminance + .05)) >= ((luminance + .05) / .05) ? '#ffffff' : '#101712');
       document.documentElement.style.setProperty('--focus-ring', accent);
     }
-  } catch (_) { /* Thème et accent par défaut si le stockage est indisponible. */ }
+  } catch (_) { /* Accent par défaut si le stockage est indisponible. */ }
 })();

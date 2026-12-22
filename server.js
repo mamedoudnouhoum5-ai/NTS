@@ -90,6 +90,8 @@ app.get('/robots.txt', (_req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /admin-login.html\nDisallow: /demande.html\nDisallow: /merci.html\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`);
 });
 
+// Thème : sombre unique côté frontend (data-theme="dark").
+// Le serveur ne stocke ni ne synchronise aucun thème ni préférence d'affichage.
 app.use('/api/auth', authRoutes);
 app.use('/api/requests', csrfProtection, requestRoutes);
 app.use('/api/gallery', galleryRoutes);

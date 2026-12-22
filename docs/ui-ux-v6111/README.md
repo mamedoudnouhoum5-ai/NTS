@@ -20,6 +20,6 @@ Ces captures vérifient les composants HTML/CSS/JavaScript. Elles ne représente
 
 - `PLANCHE-RECTIFICATION-RESPONSIVE.png` : planche conceptuelle de présentation actualisée. Il s'agit d'une illustration de conception, et non d'une capture navigateur ; les statistiques qu'elle présente sont illustratives.
 - `ACCUEIL-HERO-MOBILE-390.png` : capture du frontend isolé à 390 CSS px après défilement vers le visuel héro, avec logo source alpha ; carte « Compte sécurisé » en haut à gauche et carte « Intervention structurée » en bas à droite, entièrement au-dessus de la navigation fixe.
-- `SELECTEUR-THEME-MOBILE-390.png` : capture du sélecteur ouvert, centré dans le viewport ; largeur 362 px dans un viewport 390 px, libellés centrés et sans débordement horizontal.
+- `SELECTEUR-THEME-MOBILE-390.png` : capture historique du sélecteur de thème (supprimé depuis : le site utilise un thème sombre unique, sans bouton de thème).
 
 Les vérifications Chromium/Playwright ont injecté les fichiers HTML, CSS et JavaScript réels avec `page.set_content()`. Elles couvrent 360, 390 et 412 CSS px. Elles vérifient l'absence de débordement horizontal, le positionnement des deux cartes, le centrage/containment du menu et l'absence d'exception JavaScript. Ces contrôles frontend isolés ne testent pas Express, SQLite natif ni les requêtes réseau réelles.

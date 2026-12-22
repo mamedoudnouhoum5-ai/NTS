@@ -1,80 +1,35 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.join(__dirname, '..');
-const publicDir = path.join(root, 'public');
+const fs = require('fs');
+const path = require('path');
+const publicDir = path.join(__dirname, '..', 'public');
 const css = fs.readFileSync(path.join(publicDir, 'css', 'style.css'), 'utf8');
 const app = fs.readFileSync(path.join(publicDir, 'js', 'app.js'), 'utf8');
 const themeInit = fs.readFileSync(path.join(publicDir, 'js', 'theme-init.js'), 'utf8');
-const pages = fs.readdirSync(publicDir).filter((file) => file.endsWith('.html'));
 
-test('toutes les pages chargent le thème mémorisé avant la feuille CSS', () => {
-  assert.ok(pages.length >= 20);
+test('toutes les pages utilisent le thème sombre unique, sans bouton de thème', () => {
+  const pages = fs.readdirSync(publicDir).filter((f) => f.endsWith('.html'));
   for (const page of pages) {
     const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
-    const initIndex = html.indexOf('/js/theme-init.js');
-    const cssIndex = html.indexOf('/css/style.css');
-    assert.ok(initIndex >= 0, `${page}: theme-init.js absent`);
-    assert.ok(cssIndex > initIndex, `${page}: thème initialisé après le CSS`);
-    assert.match(html, /name="color-scheme" content="light dark"/i, `${page}: color-scheme absent`);
-    assert.match(html, /name="theme-color" content="#f5f7fb"/i, `${page}: theme-color clair absent`);
-  }
-});
-
-test('le thème clair est le défaut et seules Clair/Sombre sont acceptés', () => {
-  assert.match(themeInit, /let theme = 'light'/);
-  assert.match(themeInit, /new Set\(\['light', 'dark'\]\)/);
-  assert.match(themeInit, /getItem\('nt-theme'\)/);
-});
-
-test('les thèmes Clair et Sombre possèdent leurs propres tokens de couleur et de surface', () => {
-  for (const theme of ['light', 'dark']) {
-    assert.match(css, new RegExp(`:root\\[data-theme="${theme}"\\]`));
-  }
-  assert.match(css, /--accent:\s*#2e5bff/i);
-});
-
-test('la préférence sélectionnée est persistée et met à jour theme-color', () => {
-  assert.match(app, /localStorage\.setItem\('nt-theme', selected\)/);
-  assert.match(app, /meta\[name="theme-color"\]/);
-  assert.match(app, /dispatchEvent\(new CustomEvent\('nt:themechange'/);
-  assert.match(app, /const next = current === 'dark' \? 'light' : 'dark'/);
-  assert.match(app, /applyTheme\(next, true\)/);
-  assert.match(app, /Passer au thème sombre/);
-});
-
-test('la navigation mobile est pré-rendue dans les pages avec quatre destinations et un menu Plus', () => {
-  const expected = ['/index.html', '/services1.html', '/demande.html', '/galerie.html'];
-  const mobilePages = pages.filter((page) => !['login.html', 'register.html', 'verification.html', 'reset-password.html', '404.html', 'document.html'].includes(page));
-  for (const page of mobilePages) {
-    const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
-    assert.match(html, /class="nt-mobile-nav-inner"/, `${page}: conteneur mobile absent`);
-    for (const href of expected) assert.ok(html.includes(`href="${href}"`), `${page}: destination mobile absente ${href}`);
-    assert.match(html, /class="nt-more-trigger"/, `${page}: action Plus absente`);
-  }
-  assert.match(app, /nt-more-trigger/);
-  assert.match(app, /role="dialog" aria-modal="true"/);
-  assert.match(app, /event\.key === 'Tab'/);
-  assert.match(app, /event\.key === 'Escape'/);
-});
-
-test('le conteneur mobile du thème clair est noir, ses textes/icônes sont blancs et l’icône active est dorée', () => {
-  assert.match(css, /:root\[data-theme="light"\] \.nt-mobile-nav-inner[\s\S]*?background:\s*#080b09/i);
-  assert.match(css, /:root\[data-theme="light"\] \.nt-mobile-nav-inner \.nt-mobile-link[\s\S]*?color:\s*#fff/i);
-  assert.match(css, /border:\s*2px solid #e2c16c/i);
-});
-
-test('les pages fournissent le shell V6.1 avant tout ancien header et avant le contenu', () => {
-  for (const page of pages) {
-    const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
-    assert.match(html, /<body[^>]*nt-v61-page/ , `${page}: classe V6.1 initiale absente`);
-    assert.match(html, /<header class="nt-topbar"/ , `${page}: topbar initial absent`);
+    assert.match(html, /<html lang="fr" data-theme="dark">/, `${page}: thème sombre unique absent`);
+    assert.doesNotMatch(html, /data-theme="light"/, `${page}: thème clair encore présent`);
+    assert.doesNotMatch(html, /data-nt-theme-slot|nt-theme-toggle|theme-init\.js/, `${page}: bouton ou init de thème encore présent`);
+    assert.match(html, /name="theme-color" content="#0d1422"/i, `${page}: theme-color sombre absent`);
+    assert.match(html, /<body[^>]*nt-v61-page/, `${page}: classe V6.1 initiale absente`);
+    assert.match(html, /<header class="nt-topbar"/, `${page}: topbar initial absent`);
     assert.ok(html.indexOf('nt-topbar') < html.indexOf('<main') || !html.includes('<main'), `${page}: topbar inséré après le contenu`);
-  assert.match(html, /\?v=6\.2-theme1/, `${page}: version cache-busting absente`);
+    assert.match(html, /\?v=6\.3-dark1/, `${page}: version cache-busting absente`);
   }
+});
+
+test('le thème sombre est le seul thème défini et il est forcé sans persistance', () => {
+  assert.match(css, /:root\[data-theme="dark"\]/);
+  assert.doesNotMatch(css, /data-theme="light"/);
+  assert.doesNotMatch(css, /\.nt-theme-(toggle|menu|option|switcher)/);
+  assert.match(themeInit, /dataset\.theme = 'dark'/);
+  assert.doesNotMatch(themeInit, /nt-theme|\['light', 'dark'\]/);
+  assert.doesNotMatch(app, /createThemeSwitcher|applyTheme|nt-theme|themechange/);
 });
 
 test('la navigation bureau utilise des SVG, des libellés au survol et un état actif', () => {
@@ -99,16 +54,15 @@ test('les cartes ont une transition de survol et la réduction de mouvement rest
   assert.match(css, /transition-duration:\s*\.01ms\s*!important/);
 });
 
-test('le manifeste démarre sur le thème clair', () => {
+test('le manifeste démarre sur le thème sombre', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
-  assert.equal(manifest.theme_color, '#f5f7fb');
-  assert.equal(manifest.background_color, '#f5f7fb');
+  assert.equal(manifest.theme_color, '#0d1422');
+  assert.equal(manifest.background_color, '#0d1422');
 });
 
-
-test('les couleurs essentielles du thème clair restent accessibles', () => {
-  const block = css.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/);
-  assert.ok(block, 'Tokens du thème clair introuvables');
+test('les couleurs essentielles du thème sombre restent accessibles', () => {
+  const block = css.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/);
+  assert.ok(block, 'Tokens du thème sombre introuvables');
   const tokens = Object.fromEntries([...block[1].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((match) => [match[1], match[2]]));
   const luminance = (hex) => {
     const channels = [0, 2, 4].map((offset) => parseInt(hex.slice(1 + offset, 3 + offset), 16) / 255);

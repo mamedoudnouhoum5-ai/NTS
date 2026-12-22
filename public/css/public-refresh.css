@@ -1,6 +1,6 @@
-/* Refresh visuel NTS : palette pilotée par les tokens du thème global. */
+/* Refresh visuel NTS : palette sombre unique pilotée par les tokens du thème global. */
 body.nt-public-refresh {
-  color-scheme: light dark;
+  color-scheme: dark;
   color: var(--text);
   background: var(--bg);
 }
@@ -62,7 +62,6 @@ body.nt-public-refresh .nt-brand,
 body.nt-public-refresh .nt-page-heading,
 body.nt-public-refresh .logo,
 body.nt-public-refresh .brand-word { color: var(--text); }
-body.nt-public-refresh .nt-theme-toggle,
 body.nt-public-refresh .menu-btn,
 body.nt-public-refresh .menu-dropdown,
 body.nt-public-refresh .nt-sidebar,

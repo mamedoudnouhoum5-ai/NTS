@@ -1,11 +1,15 @@
-# NOUH-TECH SERVICE — V6.2 (sans comptes clients, Supabase)
+# NOUH-TECH SERVICE — V6.3 (thème sombre unique, sans comptes clients, Supabase)
 
 Site Express + Supabase (PostgreSQL et stockage de fichiers).
 
 - **Clients : aucun compte.** Ils déposent une demande, consultent le catalogue et la galerie, et laissent des commentaires. Au premier dépôt, ils reçoivent un identifiant `NTS-XXXX-XXXX-XXXX`. La page « Mes demandes » liste leurs demandes sur leur téléphone, et la recherche par identifiant les retrouve sur n'importe quel appareil.
 - **Un seul administrateur : le propriétaire.** Lien « Panel administratif » → page de connexion → panel (demandes, clients, galerie photos/vidéos, commentaires, journaux, export CSV).
 - **Galerie** publique : blocs Photos et Vidéos, alimentés depuis le panel (50 Mo max par fichier ; JPG, PNG, WebP, MP4, WebM).
-- **Commentaires** : publiés seulement après validation du propriétaire.
+## Thème sombre unique
+
+Le site utilise un **thème sombre unique** (`data-theme="dark"` sur toutes les pages, palette sombre dans `public/css/style.css` et `public/css/public-refresh.css`). Il n'y a plus de thème clair ni de bouton de bascule : le bouton lune/soleil, le sélecteur de thème et le stockage `nt-theme` ont été supprimés du frontend (HTML, CSS et JavaScript). Le manifeste PWA (`public/site.webmanifest`) et la meta `theme-color` utilisent la couleur sombre `#0d1422`.
+
+Le backend ne stocke aucun thème : `server.js` et les routes sous `server/` ne gèrent ni préférence de thème ni endpoint de profil. Seule la couleur d'accentuation reste personnalisable dans le navigateur (clé `nt-accent`, sans envoi au serveur).
 
 ## Supabase
 

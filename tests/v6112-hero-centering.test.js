@@ -13,10 +13,10 @@ test('le logo et l’orbite partagent exactement le même centre géométrique',
   assert.match(finalRules, /\.hero-visual\s*>\s*\.hero-logo\s*\{[\s\S]*?top:\s*50%[\s\S]*?left:\s*50%[\s\S]*?transform:\s*translate\(-50%,\s*-50%\)/);
 });
 
-test('les cartes conservent la diagonale demandée sans recouvrir le centre', () => {
+test('les cartes suivent la diagonale inversée demandée sans recouvrir le centre', () => {
   const finalRules = css.slice(css.lastIndexOf('V6.1.1 — CORRECTION FINALE DU HERO MOBILE'));
-  assert.match(finalRules, /\.hero-visual\s*>\s*\.float-a\s*\{[\s\S]*?top:\s*6%[\s\S]*?left:\s*1\.5%/);
-  assert.match(finalRules, /\.hero-visual\s*>\s*\.float-b\s*\{[\s\S]*?right:\s*1\.5%[\s\S]*?bottom:\s*6%/);
+  assert.match(finalRules, /\.hero-visual\s*>\s*\.float-a\s*\{[\s\S]*?right:\s*1\.5%[\s\S]*?bottom:\s*6%/);
+  assert.match(finalRules, /\.hero-visual\s*>\s*\.float-b\s*\{[\s\S]*?top:\s*6%[\s\S]*?left:\s*1\.5%/);
   assert.match(html, /<div class="floating-card float-a"><strong>Suivi sans compte/);
   assert.match(html, /<div class="floating-card float-b"><strong>Intervention structurée/);
 });

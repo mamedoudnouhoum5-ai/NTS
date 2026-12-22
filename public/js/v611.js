@@ -3,7 +3,6 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const THEMES = new Set(['light', 'dark']);
   const DEFAULT_ACCENT = '#2e5bff';
   const WIDGET_IDS = ['stat-users', 'stat-open-requests', 'stat-completed', 'stat-alerts', 'stat-revenue', 'client-total', 'client-open', 'client-completed', 'client-unread'];
   const state = { authenticated: false, admin: false, preferences: null, searchAbort: null, searchTimer: null, motion: null };
@@ -36,7 +35,6 @@
   async function persistPreferences(patch = {}) {
     const current = state.preferences || {};
     const next = {
-      theme: document.documentElement.dataset.theme || 'light',
       accentColor: validAccent(safeStorageGet('nt-accent')) ? safeStorageGet('nt-accent') : DEFAULT_ACCENT,
       widgetLayout: current.widgetLayout || [],
       introSeen: Boolean(current.introSeen),
@@ -425,16 +423,15 @@
   }
 
   async function loadPreferences() {
-    const localTheme = safeStorageGet('nt-theme');
     const localAccent = safeStorageGet('nt-accent');
     if (validAccent(localAccent)) applyAccent(localAccent);
     try {
       state.authenticated = false;
       state.admin = false;
-      state.preferences = { theme: THEMES.has(localTheme) ? localTheme : 'light', accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
+      state.preferences = { accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
     } catch (_) {
       state.authenticated = false;
-      state.preferences = { theme: THEMES.has(localTheme) ? localTheme : 'light', accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
+      state.preferences = { accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
     }
     setupWidgets();
   }
@@ -533,7 +530,6 @@
     installCounterObserver();
     addAccentPicker();
     installKeyboardShortcut();
-    document.addEventListener('nt:themechange', (event) => persistPreferences({ theme: event.detail.theme }));
     await loadPreferences();
     mountSceneHosts();
     await loadMotion();

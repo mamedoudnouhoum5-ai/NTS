@@ -81,9 +81,7 @@
     logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     close: '<path d="m18 6-12 12M6 6l12 12"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
     sparkle: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
-    moon: '<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/>'
   };
 
   function icon(name) {
@@ -156,54 +154,6 @@
     return link;
   }
 
-  function createThemeSwitcher() {
-    const wrap = document.createElement('div');
-    wrap.className = 'nt-theme-switcher';
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'nt-theme-toggle';
-    toggle.setAttribute('aria-pressed', 'false');
-
-    const toggleLabel = document.createElement('span');
-    toggleLabel.className = 'nt-theme-toggle-label';
-
-    const updateToggle = (theme) => {
-      const isDark = theme === 'dark';
-      toggle.replaceChildren(icon(isDark ? 'moon' : 'sun'), toggleLabel);
-      toggleLabel.textContent = `Mode ${themeLabel(theme).toLowerCase()}`;
-      toggle.setAttribute('aria-pressed', String(isDark));
-      toggle.setAttribute('aria-label', isDark ? 'Passer au thème clair' : 'Passer au thème sombre');
-      toggle.title = isDark ? 'Passer au thème clair' : 'Passer au thème sombre';
-    };
-
-    updateToggle(document.documentElement.dataset.theme || 'light');
-    toggle.addEventListener('click', () => {
-      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
-      applyTheme(next, true);
-      updateToggle(next);
-    });
-    wrap.appendChild(toggle);
-    return wrap;
-  }
-
-  function themeLabel(theme) {
-    return ({ light: 'Clair', dark: 'Sombre' })[theme] || 'Clair';
-  }
-
-  function applyTheme(theme, persist = false) {
-    const allowed = ['light', 'dark'];
-    const selected = allowed.includes(theme) ? theme : 'light';
-    document.documentElement.dataset.theme = selected;
-    document.documentElement.style.colorScheme = selected;
-    const color = ({ light: '#f5f7fb', dark: '#0d1422' })[selected];
-    $$('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
-    if (persist) {
-      try { localStorage.setItem('nt-theme', selected); } catch (_) { /* Fonctionne sans persistance si le stockage est bloqué. */ }
-    }
-    document.dispatchEvent(new CustomEvent('nt:themechange', { detail: { theme: selected } }));
-  }
-
   function buildNavigation() {
     const authPage = document.body.classList.contains('nt-auth-page') || Boolean($('.auth-wrapper'));
     const isDocument = location.pathname === '/document.html';
@@ -214,9 +164,6 @@
     // Le shell V6.1 est désormais rendu directement dans le HTML. L'ancien header
     // est uniquement conservé comme compatibilité source puis retiré ici.
     $$('.navbar').forEach((header) => header.remove());
-
-    const themeSlot = $('[data-nt-theme-slot]');
-    if (themeSlot) themeSlot.replaceWith(createThemeSwitcher());
 
     // Le menu « Plus » reste dynamique : il n'est construit que sur les pages
     // qui exposent la barre mobile, sans retarder le premier rendu de navigation.
@@ -274,7 +221,7 @@
     event.preventDefault();
     try { await api('/api/auth/logout', { method: 'POST' }); } catch (_) {}
     finally {
-      try { ['nt-theme', 'nt-accent', 'nt-intro-seen'].forEach((key) => localStorage.removeItem(key)); } catch (_) {}
+      try { ['nt-accent', 'nt-intro-seen'].forEach((key) => localStorage.removeItem(key)); } catch (_) {}
       location.href = '/index.html';
     }
   }
@@ -289,7 +236,6 @@
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
   document.addEventListener('DOMContentLoaded', () => {
-    applyTheme(document.documentElement.dataset.theme || 'light');
     buildNavigation();
     initLogout();
     refreshSessionUI();

@@ -1632,72 +1632,12 @@ footer a {
 }
 
 /* ========================================================================
-   NOUH-TECH SERVICE V6.1 — thèmes, navigation adaptative et composants UI
-   Le thème initial est clair ; les variables Aurora historiques sont
-   conservées dans :root pour garantir la compatibilité du thème Stylé.
+   NOUH-TECH SERVICE — thème sombre unique, navigation adaptative et
+   composants UI. Le site n'a plus de thème clair : le thème sombre
+   (data-theme="dark") est appliqué partout, sans bouton de bascule.
+   Les variables Aurora historiques sont conservées dans :root.
    ======================================================================== */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f5f7fb;
-  --bg-2: #eef2f8;
-  --surface: #ffffff;
-  --surface-2: #f8fbf9;
-  --line: rgba(24, 43, 77, .12);
-  --text: #17233b;
-  --muted: #5d6980;
-  --soft: #35435c;
-  --accent: #2e5bff;
-  --accent-2: #2e5bff;
-  --success: #168451;
-  --warning: #986b12;
-  --danger: #bd3d50;
-  --danger-contrast: #ffffff;
-  --focus-ring: #2e5bff;
-  --shadow: 0 14px 36px rgba(24, 54, 39, .09);
-  --card-bg: #ffffff;
-  --field-bg: #ffffff;
-  --link: #2452cf;
-  --header-surface: rgba(255, 255, 255, .96);
-  --surface-hover: rgba(46, 91, 255, .07);
-  --surface-active: rgba(46, 91, 255, .1);
-  --surface-faint: rgba(24, 43, 77, .025);
-  --surface-glass: #ffffff;
-  --surface-panel: #ffffff;
-  --text-on-accent: #ffffff;
-  --accent-soft: rgba(46,91,255,.09);
-  --accent-border: rgba(46,91,255,.2);
-  --accent-glow: rgba(46,91,255,.10);
-  --accent-border-strong: rgba(46,91,255,.72);
-  --accent-shadow: rgba(46,91,255,.16);
-  --info-bg: #eaf6f8;
-  --info-border: #c9e7eb;
-  --info-text: #194c58;
-  --warning-bg: #fff6dc;
-  --warning-border: #f1dfaa;
-  --warning-text: #62480f;
-  --success-bg: #e7f6ed;
-  --success-border: #c5e8d1;
-  --success-text: #175c36;
-  --danger-bg: #fff0f2;
-  --danger-border: #f0cbd2;
-  --danger-text: #812b3a;
-  --status-pending-bg: #fff1c9;
-  --status-pending-text: #805b0d;
-  --status-review-bg: #eee9ff;
-  --status-review-text: #51428c;
-  --status-scheduled-bg: #dff5fb;
-  --status-scheduled-text: #155b75;
-  --status-progress-bg: #dff5fb;
-  --status-progress-text: #155b75;
-  --status-completed-bg: #dff5e8;
-  --status-completed-text: #17633e;
-  --status-cancelled-bg: #ffe5e9;
-  --status-cancelled-text: #8b2638;
-  --brand-green: #0d4033;
-  --brand-green-deep: #082e25;
-  --sidebar-active: #c9f2d7;
-  --sidebar-active-text: #103f30;
-}
+
 
 :root[data-theme="aurora"] {
   color-scheme: dark;
@@ -1788,7 +1728,7 @@ body.nt-v61-page a:hover { text-decoration-thickness: 2px; text-underline-offset
 body.nt-v61-page .eyebrow { color: var(--accent); }
 body.nt-v61-page .eyebrow::before { background: var(--accent-2); }
 
-/* En-tête commun : conserve un thème accessible et un sélecteur explicite. */
+/* En-tête commun : thème sombre unique du site. */
 .nt-topbar {
   position: sticky;
   top: 0;
@@ -1832,63 +1772,21 @@ body.nt-v61-page .eyebrow::before { background: var(--accent-2); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nt-theme-switcher { position: relative; display: inline-flex; flex: 0 0 auto; }
-.nt-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 8px 13px;
-  color: #f5fbf7;
-  background: rgba(255, 255, 255, .11);
-  border: 1px solid rgba(255, 255, 255, .19);
-  border-radius: 14px;
-  font-weight: 720;
-  cursor: pointer;
-  transition: background .18s ease, transform .18s ease;
-}
-.nt-theme-toggle:hover { background: rgba(255, 255, 255, .18); transform: translateY(-1px); }
-.nt-theme-toggle svg { width: 19px; height: 19px; }
-.nt-theme-toggle-label { font-size: .83rem; }
-.nt-theme-menu {
-  position: absolute;
-  z-index: 200;
-  top: calc(100% + 10px);
-  right: 0;
-  display: grid;
-  gap: 5px;
-  width: min(270px, calc(100vw - 28px));
-  padding: 9px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 18px 52px rgba(0, 0, 0, .2);
-}
-.nt-theme-menu[hidden] { display: none !important; }
-.nt-theme-option {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  min-height: 58px;
-  padding: 8px 10px;
-  color: var(--text);
-  text-align: left;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  cursor: pointer;
-}
-.nt-theme-option:hover,
-.nt-theme-option[aria-checked="true"] { background: var(--surface-2); border-color: var(--line); }
-.nt-theme-option > svg { width: 20px; height: 20px; color: var(--accent); flex: 0 0 auto; }
-.nt-theme-option-copy { display: grid; gap: 2px; flex: 1; }
-.nt-theme-option-copy strong { font-size: .9rem; }
-.nt-theme-option-copy small { color: var(--muted); font-size: .76rem; }
-.nt-theme-check { color: var(--accent); font-weight: 900; opacity: 0; }
-.nt-theme-option[aria-checked="true"] .nt-theme-check { opacity: 1; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Barre latérale flottante pour les écrans larges. */
 .nt-sidebar {
@@ -2040,18 +1938,7 @@ body.nt-v61-page .stat-card:hover {
   border-color: var(--accent-2);
   box-shadow: 0 18px 42px rgba(12, 49, 34, .14);
 }
-:root[data-theme="light"] body.nt-v61-page .service-card,
-:root[data-theme="light"] body.nt-v61-page .contact-card,
-:root[data-theme="light"] body.nt-v61-page .glass-card,
-:root[data-theme="light"] body.nt-v61-page .stat-card,
-:root[data-theme="light"] body.nt-v61-page .request-card,
-:root[data-theme="light"] body.nt-v61-page .feature-card,
-:root[data-theme="light"] body.nt-v61-page .zone-card,
-:root[data-theme="light"] body.nt-v61-page .notification,
-:root[data-theme="light"] body.nt-v61-page .admin-panel,
-:root[data-theme="light"] body.nt-v61-page .faq-item,
-:root[data-theme="light"] body.nt-v61-page .document-card,
-:root[data-theme="light"] body.nt-v61-page .form-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 
 /* Tous les champs, boutons et messages utilisent les variables du thème. */
 body.nt-v61-page .form-group label { color: var(--text); }
@@ -2121,12 +2008,12 @@ body.nt-auth-page .auth-card {
   box-shadow: var(--shadow);
 }
 body.nt-auth-page footer { margin-left: 0; }
-:root[data-theme="light"] body.nt-auth-page .auth-card { background: #fff; backdrop-filter: none; }
+
 body.nt-document-page .nt-topbar { width: 100%; margin-left: 0; }
 body.nt-document-page main { margin-left: 0 !important; }
 body.nt-document-page footer { margin-left: 0; }
 
-/* Dialogues communs et consentement : lisibles dans chacun des trois thèmes. */
+/* Dialogues communs et consentement. */
 body.nt-v61-page .nt-popup { color: var(--text); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 body.nt-v61-page .nt-popup p { color: var(--muted); }
 body.nt-v61-page .nt-popup-close { color: var(--text); background: var(--surface-2); border-color: var(--line); }
@@ -2200,8 +2087,7 @@ body.nt-v61-page .nt-cookie-settings { color: var(--text); background: var(--sur
   .nt-brand img { width: 37px; height: 37px; }
   .nt-brand span { font-size: .76rem; }
   .nt-page-heading { display: none; }
-  .nt-theme-toggle { min-height: 42px; padding: 7px 10px; }
-  .nt-theme-toggle-label { font-size: .75rem; }
+
   .nt-more-grid { gap: 9px; }
   .nt-more-link { min-height: 58px; padding: 10px; font-size: .81rem; }
   body.nt-auth-page .auth-wrapper { min-height: calc(100dvh - 135px); padding: 28px 14px; }
@@ -2210,8 +2096,7 @@ body.nt-v61-page .nt-cookie-settings { color: var(--text); background: var(--sur
 }
 
 @media (max-width: 370px) {
-  .nt-theme-toggle-label { display: none; }
-  .nt-theme-toggle { width: 42px; padding: 8px; }
+
   .nt-more-panel { padding-inline: 14px; }
   .nt-more-grid { grid-template-columns: 1fr; }
   .nt-mobile-link,
@@ -2310,23 +2195,7 @@ body.nt-document-page footer { width: 100%; }
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(135%);
   backdrop-filter: blur(var(--glass-blur)) saturate(135%);
 }
-:root[data-theme="light"] .glass-card,
-:root[data-theme="light"] .stat-card,
-:root[data-theme="light"] .service-card,
-:root[data-theme="light"] .contact-card,
-:root[data-theme="light"] .feature-card,
-:root[data-theme="light"] .request-card,
-:root[data-theme="light"] .zone-card,
-:root[data-theme="light"] .notification,
-:root[data-theme="light"] .admin-panel,
-:root[data-theme="light"] .document-card,
-:root[data-theme="light"] .form-card,
-:root[data-theme="light"] .faq-item {
-  color: var(--text);
-  background: rgba(255,255,255,.72);
-  border-color: rgba(255,255,255,.88);
-  box-shadow: 0 18px 48px rgba(26,65,43,.09);
-}
+
 
 .nt-accent-control {
   display: inline-flex;
@@ -2505,12 +2374,7 @@ html.nt-motion-fallback .nt-reveal.is-visible { opacity: 1; transform: none; }
   --glass-shadow: 0 18px 48px rgba(14,54,37,.12);
   --glass-control: rgba(255,255,255,.58);
 }
-:root[data-theme="light"] {
-  --glass-surface: rgba(255,255,255,.66);
-  --glass-border: rgba(255,255,255,.78);
-  --glass-shadow: 0 18px 48px rgba(14,54,37,.12);
-  --glass-control: rgba(255,255,255,.60);
-}
+
 :root[data-theme="aurora"] {
   --glass-surface: rgba(9,25,39,.58);
   --glass-border: rgba(158,218,190,.27);
@@ -2662,26 +2526,7 @@ html.nt-motion-fallback .nt-reveal.is-visible { opacity: 1; transform: none; }
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
 }
-:root[data-theme="light"] body.nt-v61-page .glass-card,
-:root[data-theme="light"] body.nt-v61-page .stat-card,
-:root[data-theme="light"] body.nt-v61-page .service-card,
-:root[data-theme="light"] body.nt-v61-page .contact-card,
-:root[data-theme="light"] body.nt-v61-page .feature-card,
-:root[data-theme="light"] body.nt-v61-page .request-card,
-:root[data-theme="light"] body.nt-v61-page .zone-card,
-:root[data-theme="light"] body.nt-v61-page .notification,
-:root[data-theme="light"] body.nt-v61-page .admin-panel,
-:root[data-theme="light"] body.nt-v61-page .document-card,
-:root[data-theme="light"] body.nt-v61-page .form-card,
-:root[data-theme="light"] body.nt-v61-page .faq-item,
-:root[data-theme="light"] body.nt-auth-page .auth-card {
-  color: var(--text);
-  background: var(--glass-surface);
-  border-color: var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-}
+
 body.nt-v61-page .input,
 body.nt-v61-page .select,
 body.nt-v61-page .textarea,
@@ -2695,7 +2540,6 @@ body.nt-v61-page .nt-command-input {
 body.nt-v61-page .btn-primary,
 body.nt-v61-page .btn-secondary,
 body.nt-v61-page .btn-danger,
-body.nt-v61-page .nt-theme-toggle,
 body.nt-v61-page .nt-accent-control,
 body.nt-v61-page .nt-search-trigger,
 body.nt-v61-page .nt-more-close,
@@ -2810,10 +2654,7 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
 
 
 /* ========================================================================
-   NOUH-TECH SERVICE V6.1.1 — RECTIFICATION MOBILE DE POSITIONNEMENT
-   - Cartes : Compte sécurisé en haut à gauche, Intervention en bas à droite.
-   - Sélecteur de thème centré dans le viewport, textes sans débordement.
-   - Zone héro et textes contraints à la largeur disponible.
+   NOUH-TECH SERVICE — rectification mobile de positionnement du hero.
    ======================================================================== */
 .hero,
 .hero > *,
@@ -2854,53 +2695,8 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
   bottom: 7%;
   left: auto;
 }
-.nt-theme-menu {
-  box-sizing: border-box;
-  min-width: 0;
-  max-width: calc(100vw - 28px);
-  overflow-x: hidden;
-}
-.nt-theme-option {
-  box-sizing: border-box;
-  min-width: 0;
-}
-.nt-theme-option-copy {
-  min-width: 0;
-  max-width: 100%;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.nt-theme-option-copy strong,
-.nt-theme-option-copy small {
-  display: block;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: normal;
-  text-align: center;
-}
+
 @media (max-width: 640px) {
-  .nt-theme-menu {
-    width: min(390px, calc(100vw - 28px)) !important;
-    max-width: calc(100vw - 28px) !important;
-    max-height: calc(100dvh - 150px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 11px;
-    gap: 8px;
-  }
-  .nt-theme-option {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) 18px;
-    align-items: center;
-    gap: 9px;
-    min-height: 62px;
-    padding: 9px 11px;
-  }
-  .nt-theme-option-copy strong { font-size: .94rem; line-height: 1.25; }
-  .nt-theme-option-copy small { font-size: .78rem; line-height: 1.35; }
-  .nt-theme-option > svg { justify-self: center; }
-  .nt-theme-check { text-align: center; }
   .hero-visual {
     min-height: clamp(380px, 112vw, 450px);
     padding-inline: 4px;
@@ -2919,15 +2715,10 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
   }
   .hero-visual .floating-card strong { font-size: 1em; }
   .hero-visual .floating-card span { margin-top: 4px; font-size: .94em; }
-  .hero-visual .float-a { top: 5%; left: 1%; }
-  .hero-visual .float-b { right: 1%; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  .hero-visual .float-a { right: 1%; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); top: auto; left: auto; }
+  .hero-visual .float-b { left: 1%; top: 5%; right: auto; bottom: auto; }
 }
 @media (max-width: 380px) {
-  .nt-theme-menu {
-    width: calc(100vw - 24px) !important;
-    max-width: calc(100vw - 24px) !important;
-    padding: 9px;
-  }
   .hero-visual { min-height: 370px; }
   .hero-orbit { width: min(76vw, 280px); }
   .hero-logo { width: min(46vw, 160px); }
@@ -2982,14 +2773,17 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
   object-position: center;
   z-index: 2;
 }
-.hero-visual > .float-a {
+.hero-visual > .floating-card {
+  position: absolute;
+}
+.hero-visual > .float-b {
   top: 6%;
   left: 1.5%;
   right: auto;
   bottom: auto;
   z-index: 3;
 }
-.hero-visual > .float-b {
+.hero-visual > .float-a {
   top: auto;
   left: auto;
   right: 1.5%;
@@ -3020,12 +2814,16 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
     text-align: center;
   }
   .hero-visual > .float-a {
-    top: 5%;
-    left: 0;
-  }
-  .hero-visual > .float-b {
     right: 0;
     bottom: 5%;
+    left: auto;
+    top: auto;
+  }
+  .hero-visual > .float-b {
+    left: 0;
+    top: 5%;
+    right: auto;
+    bottom: auto;
   }
 }
 @media (max-width: 380px) {
@@ -3070,36 +2868,11 @@ body.nt-v61-page .navbar { display: none !important; }
     transition: background .18s ease, color .18s ease, box-shadow .18s ease;
   }
   .nt-mobile-icon svg { display: block; width: 20px; height: 20px; }
-  :root[data-theme="light"] .nt-mobile-nav-inner {
-    padding: 4px;
-    background: #080b09;
-    border: 1px solid rgba(255,255,255,.13);
-    border-radius: 17px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 5px 16px rgba(0,0,0,.16);
-  }
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-mobile-link,
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-more-trigger {
-    color: #fff !important;
-    background: transparent;
-  }
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-mobile-link.is-active,
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-mobile-link[aria-current="page"] {
-    color: #fff !important;
-    background: transparent;
-    box-shadow: none;
-  }
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-mobile-link.is-active .nt-mobile-icon,
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-mobile-link[aria-current="page"] .nt-mobile-icon {
-    color: #fff;
-    background: #080b09;
-    border: 2px solid #e2c16c;
-    box-shadow: 0 0 0 2px rgba(255,255,255,.08), 0 3px 10px rgba(199,159,66,.20);
-  }
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-more-trigger:hover,
-  :root[data-theme="light"] .nt-mobile-nav-inner .nt-more-trigger[aria-expanded="true"] {
-    color: #fff !important;
-    background: rgba(255,255,255,.10);
-  }
+  
+  
+  
+  
+  
 }
 
 /* ===== V6.2 — galerie, commentaires, panel du propriétaire, suivi sans compte ===== */

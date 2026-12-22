@@ -41,10 +41,10 @@ test('l’introduction cinématique est centrée sur un médaillon d’emblème'
   assert.match(css, /\.nt-intro-emblem\s*\{/);
 });
 
-test('le verre dépoli reste activé sur le thème clair et sur les composants communs', () => {
+test('le verre dépoli reste activé sur les composants communs (thème sombre unique)', () => {
   const block = css.slice(css.lastIndexOf('NOUH-TECH SERVICE V6.1.1 — RECTIFICATION VISUELLE FROSTED GLASS'));
   assert.match(block, /--glass-blur:\s*22px/);
-  assert.match(block, /:root\[data-theme="light"\] body\.nt-v61-page[\s\S]*backdrop-filter:\s*blur\(var\(--glass-blur\)\)/);
+  assert.doesNotMatch(block, /data-theme="light"/);
   assert.match(block, /\.auth-card/);
   assert.match(block, /\.navbar/);
   assert.match(block, /\.table-wrap/);
