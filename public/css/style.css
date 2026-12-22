@@ -2776,14 +2776,14 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
 .hero-visual > .floating-card {
   position: absolute;
 }
-.hero-visual > .float-b {
+.hero-visual > .float-a {
   top: 6%;
   left: 1.5%;
   right: auto;
   bottom: auto;
   z-index: 3;
 }
-.hero-visual > .float-a {
+.hero-visual > .float-b {
   top: auto;
   left: auto;
   right: 1.5%;
@@ -2814,16 +2814,16 @@ body.nt-v61-page .admin-table tr:hover td { background: color-mix(in srgb, var(-
     text-align: center;
   }
   .hero-visual > .float-a {
+    top: 5%;
+    left: 0;
+    right: auto;
+    bottom: auto;
+  }
+  .hero-visual > .float-b {
     right: 0;
     bottom: 5%;
     left: auto;
     top: auto;
-  }
-  .hero-visual > .float-b {
-    left: 0;
-    top: 5%;
-    right: auto;
-    bottom: auto;
   }
 }
 @media (max-width: 380px) {
