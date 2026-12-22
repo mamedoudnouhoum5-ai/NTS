@@ -1,10 +1,10 @@
 {
-  "id": "/demande.html",
+  "id": "/services1.html",
   "name": "NOUH-TECH SERVICE",
   "short_name": "NOUH-TECH",
   "lang": "fr",
-  "description": "NOUH-TECH SERVICE : déposez une demande, suivez vos interventions et consultez la galerie.",
-  "start_url": "/demande.html",
+  "description": "NOUH-TECH SERVICE : découvrez nos services TV, paraboles et informatique, déposez une demande et suivez vos interventions.",
+  "start_url": "/services1.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -31,6 +31,10 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "Nouvelle demande",
+      "url": "/demande.html"
+    },
     {
       "name": "Mes demandes",
       "url": "/mes-demandes.html"

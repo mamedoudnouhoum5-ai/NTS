@@ -49,7 +49,7 @@ Lancer le site : `npm start` puis ouvrir `http://localhost:3000`.
 
 ## Application mobile
 
-Le site est une PWA (manifeste, icônes, service worker) configurée en **mode App d'abord** : l'application installée démarre directement sur la page « Nouvelle demande » (`start_url: /demande.html`), sans passer par la page d'accueil vitrine, qui reste accessible depuis la navigation du site. Les raccourcis de l'icône pointent vers « Mes demandes », « Suivre une demande » et « Galerie ». Pour revenir un jour au démarrage sur l'accueil, remettre `"start_url": "/index.html"` et `"id": "/index.html"` dans `public/site.webmanifest`.
+Le site est une PWA (manifeste, icônes, service worker) configurée en **mode App d'abord** : l'application installée démarre directement sur la page Services TV & Paraboles (`start_url: /services1.html`), sans passer par la page d'accueil vitrine ni par la page des demandes, qui restent accessibles depuis la navigation du site. Les raccourcis de l'icône pointent vers « Nouvelle demande », « Mes demandes », « Suivre une demande » et « Galerie ». Pour changer la page d'ouverture, modifier `"start_url"` et `"id"` dans `public/site.webmanifest` (par exemple `/index.html` pour revenir à l'accueil vitrine).
 
 Publication de l'App d'abord, site vitrine ensuite : mettre le serveur en ligne sur Render (voir ci-dessus), ouvrir le site en https sur le téléphone pour installer la PWA, ou générer un APK avec PWABuilder (pwabuilder.com) puis « Android ». Le serveur doit rester en ligne : l'APK n'embarque pas Express ni la base de données, il ouvre le site en mode application. Les pages vitrines restent accessibles mais ne sont pas mises en avant tant que l'App est publiée seule.
 
