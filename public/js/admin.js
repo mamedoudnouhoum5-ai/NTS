@@ -418,6 +418,7 @@
     ['documents', 'Documents & formation'], ['autre', 'Autres services']
   ];
   let selectedService = null;
+  let serviceItems = [];
 
   function showServiceEditor(item, scroll = true) {
     selectedService = item;
@@ -453,21 +454,23 @@
     $$('#services-admin-list .nt-service-admin-card').forEach((card) => card.setAttribute('aria-pressed', 'false'));
   }
 
-  async function loadServices() {
+  function renderServiceCards() {
     const host = $('#services-admin-list');
     const count = $('#services-count');
-    if (host) {
-      host.replaceChildren(textEl('p', 'form-help', 'Chargement des services disponibles…'));
-      host.setAttribute('aria-busy', 'true');
+    if (!host) return;
+    const query = ($('#service-search')?.value || '').trim().toLocaleLowerCase('fr-FR');
+    const category = $('#service-category-filter')?.value || 'all';
+    const visible = serviceItems.filter((item) => {
+      const haystack = [item.title, item.description, item.comment, item.categoryLabel].join(' ').toLocaleLowerCase('fr-FR');
+      return (category === 'all' || item.category === category) && (!query || haystack.includes(query));
+    });
+    host.replaceChildren();
+    if (count) count.textContent = String(visible.length);
+    if (!visible.length) {
+      host.appendChild(textEl('p', 'form-help', serviceItems.length ? 'Aucun service ne correspond à votre recherche.' : 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
+      return;
     }
-    if (count) count.textContent = '…';
-    try {
-      const items = await window.NT.api('/api/admin/services');
-      host.replaceChildren();
-      host.removeAttribute('aria-busy');
-      count.textContent = String(items.length);
-      if (!items.length) host.appendChild(textEl('p', 'form-help', 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
-    items.forEach((item) => {
+    visible.forEach((item) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'glass-card nt-service-admin-card';
@@ -487,12 +490,26 @@
       card.addEventListener('click', () => showServiceEditor(item));
       host.appendChild(card);
     });
+  }
+
+  async function loadServices() {
+    const host = $('#services-admin-list');
+    const count = $('#services-count');
+    if (host) {
+      host.replaceChildren(textEl('p', 'form-help', 'Chargement des services disponibles…'));
+      host.setAttribute('aria-busy', 'true');
+    }
+    if (count) count.textContent = '…';
+    try {
+      serviceItems = await window.NT.api('/api/admin/services');
+      if (host) host.removeAttribute('aria-busy');
+      renderServiceCards();
       if (selectedService) {
-        const fresh = items.find((item) => Number(item.id) === Number(selectedService.id));
+        const fresh = serviceItems.find((item) => Number(item.id) === Number(selectedService.id));
         if (fresh) showServiceEditor(fresh, false);
         else closeServiceEditor();
       }
-      return items;
+      return serviceItems;
     } catch (error) {
       if (host) {
         host.replaceChildren(textEl('p', 'form-help', error.message || 'Impossible de charger les services.'));
@@ -546,6 +563,8 @@
     existingServices?.addEventListener('toggle', () => {
       if (existingServices.open) loadServices().catch((error) => flash('#services-alert', error.message));
     });
+    $('#service-search')?.addEventListener('input', renderServiceCards);
+    $('#service-category-filter')?.addEventListener('change', renderServiceCards);
     $('#service-edit-image-file')?.addEventListener('change', async (event) => {
       const fileInput = event.currentTarget;
       const file = fileInput.files[0]; if (!file || !selectedService) return;

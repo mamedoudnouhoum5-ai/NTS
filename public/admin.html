@@ -19,7 +19,11 @@
     <details class="form-card glass-card nt-service-action-card nt-service-edit-existing">
       <summary class="nt-service-add-summary"><span><strong>Modifier les services existants</strong><small>Changer l’image, le texte, l’ordre ou la publication d’une fiche</small></span><span class="nt-service-add-icon" aria-hidden="true">✎</span></summary>
       <div class="nt-service-existing-content">
-        <div class="section-head nt-service-list-heading"><div><h3>Services disponibles</h3><p class="form-help">Sélectionnez une carte pour modifier le service.</p></div><span id="services-count" class="nt-badge" aria-live="polite">0</span></div>
+        <div class="section-head nt-service-list-heading"><div><h3>Services disponibles</h3><p class="form-help">Recherchez un service ou filtrez par catégorie, puis sélectionnez sa fiche.</p></div><span id="services-count" class="nt-badge" aria-live="polite">0</span></div>
+        <div class="nt-service-filters" role="search" aria-label="Filtrer les services">
+          <div class="form-group"><label for="service-search">Rechercher</label><input class="input" id="service-search" type="search" placeholder="Nom ou description…" autocomplete="off"></div>
+          <div class="form-group"><label for="service-category-filter">Catégorie</label><select class="select" id="service-category-filter"><option value="all">Toutes les catégories</option><option value="tv">TV &amp; paraboles</option><option value="informatique">Informatique &amp; réseau</option><option value="documents">Documents &amp; formation</option><option value="autre">Autres services</option></select></div>
+        </div>
         <div id="services-admin-list" class="nt-service-admin-list" aria-label="Services disponibles"></div>
         <section id="service-editor" class="form-card glass-card nt-service-editor" aria-labelledby="service-editor-title" hidden>
     <div class="section-head"><div><h3 id="service-editor-title">Modifier un service</h3><p id="service-editor-subtitle" class="form-help">Modifiez les informations puis enregistrez.</p></div><button class="btn btn-secondary" id="service-edit-cancel" type="button">Retour à la liste</button></div>
