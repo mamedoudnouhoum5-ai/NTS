@@ -25,6 +25,12 @@ test('application mobile seule : Capacitor démarre sur le serveur en ligne, pag
   assert.equal(config.server.cleartext, false);
 });
 
+test('APK Android : la nouvelle version peut remplacer la version 1.1 déjà diffusée', () => {
+  const gradle = read('android/app/build.gradle');
+  assert.match(gradle, /versionCode 3/);
+  assert.match(gradle, /versionName "1\.2"/);
+});
+
 test('APK Android : icône adaptative et variantes Web/PWA partagent le logo NTS transparent', () => {
   const source = assertPng('public/logo-512.png', 6);
   const adaptive = read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
