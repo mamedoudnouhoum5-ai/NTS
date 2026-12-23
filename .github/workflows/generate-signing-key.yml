@@ -69,6 +69,9 @@ jobs:
             echo "::error::Les mots de passe de signature doivent faire au moins 16 caractères."
             exit 1
           fi
+          # Java 21 génère un keystore PKCS12 : il ignore un mot de passe de
+          # clé différent et utilise le mot de passe du magasin comme mot de
+          # passe de clé. Le build Android est configuré en conséquence.
           keytool -genkeypair -v \
             -keystore release.keystore \
             -alias nouhtech \

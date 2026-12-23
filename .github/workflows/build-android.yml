@@ -57,9 +57,9 @@ jobs:
               echo "storeFile=../release.keystore"
               echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
               echo "keyAlias=nouhtech"
-              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+              echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
             } > android/keystore.properties
-            echo "Signature release déchiffrée depuis signing/release.keystore.enc."
+            echo "Signature release déchiffrée depuis signing/release.keystore.enc. Le keystore PKCS12 généré par Java 21 utilise le mot de passe du magasin comme mot de passe de clé."
           elif [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
             {
