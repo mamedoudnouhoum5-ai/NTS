@@ -2906,3 +2906,91 @@ body.nt-v61-page .navbar { display: none !important; }
 .status-completed, .status-approved { background: color-mix(in srgb, #2faa6a 18%, transparent); }
 .status-pending, .status-review { background: color-mix(in srgb, #e0a100 18%, transparent); }
 .status-cancelled, .status-rejected { background: color-mix(in srgb, #e5484d 16%, transparent); }
+
+/* ===== Panel administratif sur Android : aucun débordement horizontal =====
+   Sur petit écran, la grille 210px + 1fr et les tableaux de 900px minimum
+   faisaient dépasser le contenu. Le panel passe en une seule colonne, la
+   navigation s'empile, les statistiques restent lisibles et les tableaux
+   défilent horizontalement À L'INTÉRIEUR de leur cadre, jamais sur l'écran. */
+.admin-layout,
+.admin-panel,
+.admin-nav,
+.stats-grid,
+.nt-chart-layout,
+.table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-layout > *,
+.admin-panel > *,
+.stats-grid > * {
+  min-width: 0;
+}
+@media (max-width: 980px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .admin-nav nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-tab {
+    flex: 1 1 140px;
+    min-width: 0;
+    text-align: center;
+  }
+  .nt-admin-logout {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 680px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stat-card {
+    padding: 14px;
+  }
+  .stat-number {
+    font-size: 1.45rem;
+    overflow-wrap: anywhere;
+  }
+  .admin-panel {
+    padding: 14px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .admin-table {
+    min-width: 640px;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  .section-head {
+    flex-wrap: wrap;
+  }
+  .section-head .btn {
+    flex: 1 1 auto;
+  }
+  .nt-chart-svg {
+    min-height: 160px;
+  }
+  .nt-gallery-admin-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-tab {
+    flex-basis: 100%;
+  }
+}

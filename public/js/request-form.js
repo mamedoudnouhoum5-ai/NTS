@@ -10,6 +10,12 @@
     form.addEventListener('submit', async e => {
       e.preventDefault();
       if (!form.reportValidity()) return;
+      // Mode invité : sans connexion, la demande ne peut pas partir.
+      // On bloque proprement, sans appel réseau ni file d'attente silencieuse.
+      if (!navigator.onLine) {
+        show('Vous êtes hors-ligne (mode invité) : reconnectez-vous à internet pour envoyer votre demande. Votre saisie reste affichée, rien n’est perdu.');
+        return;
+      }
       const btn = form.querySelector('button[type="submit"]');
       btn.disabled = true;
       try {

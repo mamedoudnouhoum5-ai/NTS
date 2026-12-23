@@ -1,4 +1,4 @@
-/* Page hors connexion : thème sombre unique, sans style intégré (bloqué par la CSP du serveur). */
+/* Page invité hors-ligne : thème sombre unique, sans style intégré (bloqué par la CSP du serveur). */
 html {
   color-scheme: dark;
 }
@@ -13,16 +13,64 @@ body {
   background: #0d1422;
   color: #edf3fc;
 }
+main {
+  width: min(100%, 480px);
+}
 img {
   width: 96px;
   margin: 0 auto 16px;
 }
-a {
+h1 {
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  line-height: 1.15;
+  margin: 8px 0 12px;
+}
+p {
+  line-height: 1.6;
+  color: #b9c6dc;
+}
+.nt-guest-badge {
   display: inline-block;
+  margin: 0 0 4px;
+  padding: 6px 12px;
+  border: 1px solid #2b3d5c;
+  border-radius: 999px;
+  background: #14213a;
+  color: #9fc2ff;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.nt-guest-links {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 6px;
+}
+.nt-guest-links a {
+  display: block;
+  padding: 13px 16px;
+  border: 1px solid #2b3d5c;
+  border-radius: 14px;
+  background: #101c31;
+  color: #edf3fc;
+  text-decoration: none;
+  font-weight: 600;
+}
+.nt-guest-links a:active {
+  background: #16283f;
+}
+.nt-guest-note {
   margin-top: 16px;
-  padding: 10px 18px;
+  font-size: .92rem;
+}
+.nt-guest-retry {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 12px 22px;
   border-radius: 12px;
   background: #2e5bff;
   color: #fff;
   text-decoration: none;
+  font-weight: 700;
 }
