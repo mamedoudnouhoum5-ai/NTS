@@ -454,11 +454,19 @@
   }
 
   async function loadServices() {
-    const items = await window.NT.api('/api/admin/services');
     const host = $('#services-admin-list');
-    host.replaceChildren();
-    $('#services-count').textContent = String(items.length);
-    if (!items.length) host.appendChild(textEl('p', 'form-help', 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
+    const count = $('#services-count');
+    if (host) {
+      host.replaceChildren(textEl('p', 'form-help', 'Chargement des services disponibles…'));
+      host.setAttribute('aria-busy', 'true');
+    }
+    if (count) count.textContent = '…';
+    try {
+      const items = await window.NT.api('/api/admin/services');
+      host.replaceChildren();
+      host.removeAttribute('aria-busy');
+      count.textContent = String(items.length);
+      if (!items.length) host.appendChild(textEl('p', 'form-help', 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
     items.forEach((item) => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -479,12 +487,20 @@
       card.addEventListener('click', () => showServiceEditor(item));
       host.appendChild(card);
     });
-    if (selectedService) {
-      const fresh = items.find((item) => Number(item.id) === Number(selectedService.id));
-      if (fresh) showServiceEditor(fresh, false);
-      else closeServiceEditor();
+      if (selectedService) {
+        const fresh = items.find((item) => Number(item.id) === Number(selectedService.id));
+        if (fresh) showServiceEditor(fresh, false);
+        else closeServiceEditor();
+      }
+      return items;
+    } catch (error) {
+      if (host) {
+        host.replaceChildren(textEl('p', 'form-help', error.message || 'Impossible de charger les services.'));
+        host.removeAttribute('aria-busy');
+      }
+      if (count) count.textContent = '0';
+      throw error;
     }
-    return items;
   }
 
   function initServiceForm() {
@@ -526,6 +542,10 @@
     });
 
     $('#service-edit-cancel')?.addEventListener('click', closeServiceEditor);
+    const existingServices = $('.nt-service-edit-existing');
+    existingServices?.addEventListener('toggle', () => {
+      if (existingServices.open) loadServices().catch((error) => flash('#services-alert', error.message));
+    });
     $('#service-edit-image-file')?.addEventListener('change', async (event) => {
       const fileInput = event.currentTarget;
       const file = fileInput.files[0]; if (!file || !selectedService) return;
