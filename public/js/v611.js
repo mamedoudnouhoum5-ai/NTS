@@ -5,7 +5,7 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const DEFAULT_ACCENT = '#2e5bff';
   const WIDGET_IDS = ['stat-users', 'stat-open-requests', 'stat-completed', 'stat-alerts', 'stat-revenue', 'client-total', 'client-open', 'client-completed', 'client-unread'];
-  const state = { authenticated: false, admin: false, preferences: null, searchAbort: null, searchTimer: null, motion: null };
+  const state = { preferences: null, motion: null };
 
   function validAccent(value) { return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value); }
   function safeStorageGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
@@ -42,15 +42,6 @@
     };
     state.preferences = next;
     if (next.introSeen) safeStorageSet('nt-intro-seen', '1');
-    if (!state.authenticated || !window.NT?.api) return;
-    try {
-      const result = await window.NT.api('/api/profile/preferences', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next)
-      });
-      if (result?.preferences) state.preferences = result.preferences;
-    } catch (error) {
-      console.warn('[V6.1.1] Préférences non synchronisées :', error.message);
-    }
   }
 
   function addAccentPicker() {
@@ -134,8 +125,6 @@
     input.addEventListener('input', () => {
       active = 0;
       renderSearchResults(input.value, layer);
-      clearTimeout(state.searchTimer);
-      state.searchTimer = setTimeout(() => searchPrivateRecords(input.value, layer), 220);
     });
     dialog.addEventListener('keydown', (event) => {
       if (event.key !== 'Tab') return;
@@ -195,12 +184,8 @@
     const results = $('.nt-command-results', layer);
     results.replaceChildren();
     const normalized = query.trim().toLocaleLowerCase('fr');
-    const entries = [...searchIndex, ...(state.admin ? [{ title: 'Administration', detail: 'Tableau de bord et gestion', href: '/admin.html', terms: 'administration admin sécurité clients' }] : [])].filter((item) => !normalized || `${item.title} ${item.detail} ${item.terms}`.toLocaleLowerCase('fr').includes(normalized));
+    const entries = searchIndex.filter((item) => !normalized || `${item.title} ${item.detail} ${item.terms}`.toLocaleLowerCase('fr').includes(normalized));
     entries.slice(0, 12).forEach((item) => addSearchResult(results, item.title, item.detail, item.href));
-    if (state.admin) {
-      const adminLink = searchIndex.find((item) => item.href === '/admin.html');
-      if (!normalized && !adminLink) addSearchResult(results, 'Administration', 'Tableau de bord et gestion', '/admin.html', 'Commande');
-    }
     if (!entries.length) {
       const empty = document.createElement('p');
       empty.className = 'nt-command-empty';
@@ -209,32 +194,6 @@
     }
   }
 
-  async function searchPrivateRecords(query, layer) {
-    const term = query.trim();
-    if (term.length < 2 || !state.authenticated || !window.NT?.api) return;
-    if (state.searchAbort) state.searchAbort.abort();
-    state.searchAbort = new AbortController();
-    try {
-      const endpoint = state.admin ? '/api/admin/search' : '/api/profile/search';
-      const data = await window.NT.api(`${endpoint}?q=${encodeURIComponent(term)}`, { signal: state.searchAbort.signal });
-      if (layer.hidden || $('.nt-command-input', layer).value.trim() !== term) return;
-      const results = $('.nt-command-results', layer);
-      const separator = document.createElement('p');
-      separator.className = 'nt-command-section-label';
-      separator.textContent = 'Résultats de votre espace';
-      results.appendChild(separator);
-      (data.requests || []).forEach((row) => addSearchResult(results, `Demande #${row.id}`, `${row.service} · ${row.city} · ${row.status}`, state.admin ? '/admin.html#requests-panel' : '/mes-demandes.html', 'Demande'));
-      (data.users || []).forEach((row) => addSearchResult(results, row.username, row.city || 'Compte utilisateur', '/admin.html#users-panel', 'Client'));
-      if (!(data.requests || []).length && !(data.users || []).length) {
-        const empty = document.createElement('p');
-        empty.className = 'nt-command-empty';
-        empty.textContent = 'Aucun enregistrement correspondant.';
-        results.appendChild(empty);
-      }
-    } catch (error) {
-      if (error.name !== 'AbortError') console.warn('[V6.1.1] Recherche privée indisponible :', error.message);
-    }
-  }
 
   function installCounterObserver() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -425,21 +384,14 @@
   async function loadPreferences() {
     const localAccent = safeStorageGet('nt-accent');
     if (validAccent(localAccent)) applyAccent(localAccent);
-    try {
-      state.authenticated = false;
-      state.admin = false;
-      state.preferences = { accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
-    } catch (_) {
-      state.authenticated = false;
-      state.preferences = { accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
-    }
+    state.preferences = { accentColor: validAccent(localAccent) ? localAccent : DEFAULT_ACCENT, widgetLayout: [], introSeen: safeStorageGet('nt-intro-seen') === '1' };
     setupWidgets();
   }
 
   function showIntro() {
     const path = location.pathname;
     if (!['/', '/index.html'].includes(path)) return;
-    const alreadySeen = state.authenticated ? Boolean(state.preferences?.introSeen) : safeStorageGet('nt-intro-seen') === '1';
+    const alreadySeen = safeStorageGet('nt-intro-seen') === '1';
     if (alreadySeen) return;
     const layer = document.createElement('div');
     layer.className = 'nt-intro-layer';

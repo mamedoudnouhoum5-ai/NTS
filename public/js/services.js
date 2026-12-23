@@ -54,7 +54,7 @@
     const response = await fetch('/api/services', { cache: 'no-store', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (!response.ok) throw new Error('Catalogue indisponible');
     const services = await response.json();
-    if (!Array.isArray(services) || !services.length) return;
+    if (!Array.isArray(services)) throw new Error('Catalogue invalide');
 
     document.querySelectorAll('[data-service-catalog]').forEach((catalog) => {
       const group = catalog.dataset.serviceCatalog;
@@ -65,7 +65,7 @@
 
     const select = document.getElementById('request-service');
     if (!select) return;
-    const requestedTitle = new URLSearchParams(location.search).get('service') || select.value;
+    const requestedTitle = services.length ? new URLSearchParams(location.search).get('service') || select.value : '';
     select.replaceChildren();
     const placeholder = document.createElement('option');
     placeholder.value = '';

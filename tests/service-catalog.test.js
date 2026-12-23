@@ -50,6 +50,8 @@ test('catalogue services : API publique en lecture seule et mutations réservée
   assert.match(publicRoute, /viewLimiter/);
   assert.match(adminRoute, /router\.get\('\/services\/stats'/);
   assert.match(adminRoute, /service_view_events/);
+  assert.match(adminRoute, /count: 'exact', head: true/);
+  assert.doesNotMatch(adminRoute, /limit\(10000\)/);
 });
 
 test('catalogue services : pages publiques et formulaire consomment la liste active', () => {
@@ -71,10 +73,14 @@ test('catalogue services : pages publiques et formulaire consomment la liste act
   assert.match(admin, /comment: editor\.elements\.comment\.value/);
   assert.match(client, /comment\.textContent = service\.comment/);
   assert.match(client, /api\/services\/\$\{encodeURIComponent\(service\.id\)\}\/view/);
+  assert.match(client, /if \(!Array\.isArray\(services\)\) throw/);
+  assert.match(client, /const visible = services\.filter/);
   assert.match(adminHtml, /id="service-stats-body"/);
   assert.match(adminHtml, /Services les plus consultés/);
   assert.match(admin, /api\/admin\/services\/stats/);
   assert.match(admin, /if \(!serviceItems\.length\)\s*\{[\s\S]*await loadServices\(\)/);
+  assert.doesNotMatch(read('public/js/v611.js'), /\/api\/(?:profile\/preferences|profile\/search|admin\/search)/);
+  assert.doesNotMatch(read('public/sitemap.xml'), /localhost/);
 });
 
 test('la validation accepte les prestations actives ajoutées et rejette celles retirées', () => {
