@@ -13,6 +13,8 @@ const authRoutes = require('./server/routes/auth');
 const requestRoutes = require('./server/routes/requests');
 const adminRoutes = require('./server/routes/admin');
 const galleryRoutes = require('./server/routes/gallery');
+const serviceRoutes = require('./server/routes/services');
+const mediaRoutes = require('./server/routes/media');
 const commentRoutes = require('./server/routes/comments');
 const { csrfProtection, issueCsrfToken } = require('./server/middleware/security');
 const { requireOwnerPage } = require('./server/middleware/auth');
@@ -95,8 +97,10 @@ app.get('/robots.txt', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/requests', csrfProtection, requestRoutes);
 app.use('/api/gallery', galleryRoutes);
+app.use('/api/services', serviceRoutes);
 app.use('/api/comments', csrfProtection, commentRoutes);
 app.use('/api/admin', csrfProtection, adminRoutes);
+app.use('/media', mediaRoutes);
 
 // Panel administratif : réservé au propriétaire connecté.
 app.get(/^\/admin(?:\.html)?\/?$/i, requireOwnerPage, (_req, res) => res.sendFile(path.join(PUBLIC_DIR, 'admin.html')));

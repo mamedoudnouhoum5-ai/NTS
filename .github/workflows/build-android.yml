@@ -4,7 +4,7 @@ name: Build Android (App NOUH-TECH)
 # branche de travail Manus, ainsi qu'à la demande (bouton « Run workflow »).
 on:
   push:
-    branches: [main, "manus/public-design-refresh"]
+    branches: [main, "manus/**"]
     paths:
       - "public/**"
       - "android/**"

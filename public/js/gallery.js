@@ -32,10 +32,10 @@
     const host = $('#gallery-photos');
     host.replaceChildren();
     if (!items.length) { host.appendChild(el('p', 'form-help', 'Les premières photos arrivent bientôt.')); return; }
-    items.forEach((item) => {
+    items.forEach((item, index) => {
       const card = el('figure', 'nt-gallery-card');
       const button = el('button', 'nt-gallery-open'); button.type = 'button'; button.setAttribute('aria-label', `Agrandir la photo : ${item.title}`);
-      const img = el('img'); img.src = item.url; img.alt = item.title; img.loading = 'lazy'; img.decoding = 'async';
+      const img = el('img'); img.src = item.url; img.alt = item.title; img.loading = index < 8 ? 'eager' : 'lazy'; img.decoding = 'async';
       button.appendChild(img);
       button.addEventListener('click', () => openLightbox(item));
       const caption = el('figcaption');

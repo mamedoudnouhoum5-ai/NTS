@@ -53,8 +53,10 @@ async function listForClient(clientId) {
 
 // Dépôt d'une demande, sans compte. Crée l'identifiant client au premier dépôt.
 router.post('/', createLimiter, async (req, res) => {
-  const v = validateRequest(req.body);
+  const v = validateRequest(req.body, new Set(), { checkActiveService: false });
   if (v.error) return res.status(400).json({ error: v.error });
+  const services = unwrap(await sb().from('service_catalog').select('title').eq('active', true).limit(200));
+  if (!services.some((service) => service.title === v.service)) return res.status(400).json({ error: 'Informations de demande invalides.' });
 
   let client = await clientFromDevice(req);
   let newDeviceToken = null;

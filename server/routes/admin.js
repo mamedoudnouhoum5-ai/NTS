@@ -12,10 +12,16 @@ const { sendNotification } = require('../services/email');
 const router = express.Router();
 router.use(requireOwner);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, fieldSize: 2048, files: 1, fields: 2, parts: 3, fieldNestingDepth: 0, fieldArrayIndexLimit: 0 } });
+const serviceUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, fieldSize: 2048, files: 1, fields: 5, parts: 7, fieldNestingDepth: 0, fieldArrayIndexLimit: 0 } });
 const uploadOne = (req, res, next) => upload.single('file')(req, res, err => {
   if (!err) return next();
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Fichier trop lourd (50 Mo maximum).' });
   return res.status(400).json({ error: 'Envoi du fichier impossible.' });
+});
+const uploadServiceImage = (req, res, next) => serviceUpload.single('file')(req, res, err => {
+  if (!err) return next();
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Photo trop lourde (5 Mo maximum).' });
+  return res.status(400).json({ error: 'Envoi de la photo impossible.' });
 });
 
 const REQUEST_COLUMNS = `id,service,description,city,quarter,address_details,phone,visitor_name,visitor_email,preferred_date,preferred_time,status,admin_note,scheduled_date,scheduled_time,
@@ -207,6 +213,127 @@ router.delete('/gallery/:id', async (req, res) => {
   unwrap(await sb().from('gallery_items').delete().eq('id', id));
   await sb().storage.from(BUCKET).remove([row.storage_path]);
   res.json({ message: 'Élément supprimé.' });
+});
+
+/* ---------- Catalogue des services ---------- */
+const SERVICE_CATEGORIES = new Set(['tv', 'informatique', 'documents', 'autre']);
+const SERVICE_CATEGORY_LABELS = { tv: 'TV & paraboles', informatique: 'Informatique & réseau', documents: 'Documents & formation', autre: 'Autres services' };
+const serviceView = row => ({
+  id: row.id, slug: row.slug, category: row.category, categoryLabel: SERVICE_CATEGORY_LABELS[row.category] || SERVICE_CATEGORY_LABELS.autre,
+  title: row.title, description: row.description, comment: row.comment || '', imageUrl: row.image_path ? `/media/gallery/${row.image_path}` : row.image_url,
+  position: row.position, active: row.active, imagePath: row.image_path || null
+});
+const serviceSlug = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90) || 'service';
+
+router.get('/services', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const rows = unwrap(await sb().from('service_catalog').select('*').order('position').order('id').limit(500));
+  res.json(rows.map(serviceView));
+});
+
+function readServiceFields(body, partial = false) {
+  const patch = {};
+  if (!partial || body.title !== undefined) {
+    patch.title = clean(body.title, 120);
+    if (patch.title.length < 2) return { error: 'Le nom du service doit contenir au moins 2 caractères.' };
+  }
+  if (!partial || body.category !== undefined) {
+    patch.category = clean(body.category, 30);
+    if (!SERVICE_CATEGORIES.has(patch.category)) return { error: 'Catégorie invalide.' };
+  }
+  if (!partial || body.description !== undefined) {
+    patch.description = clean(body.description, 1200);
+    if (patch.description.length < 5) return { error: 'La description doit contenir au moins 5 caractères.' };
+  }
+  if (!partial || body.comment !== undefined) patch.comment = clean(body.comment, 1200);
+  if (!partial || body.position !== undefined) {
+    const position = body.position === undefined || body.position === '' ? 0 : Number(body.position);
+    if (!Number.isInteger(position) || position < 0 || position > 100000) return { error: 'Ordre d’affichage invalide.' };
+    patch.position = position;
+  }
+  if (body.active !== undefined) {
+    if (body.active !== true && body.active !== false && body.active !== 'true' && body.active !== 'false') return { error: 'État de publication invalide.' };
+    patch.active = body.active === true || body.active === 'true';
+  }
+  return { patch };
+}
+
+async function storeServiceImage(file) {
+  const media = detectMedia(file?.buffer);
+  if (!media || media.kind !== 'photo') { const e = new Error('Format photo non accepté. Utilisez JPG, PNG ou WebP.'); e.status = 415; throw e; }
+  if (file.buffer.length > 5 * 1024 * 1024) { const e = new Error('Photo trop lourde (5 Mo maximum).'); e.status = 413; throw e; }
+  const storagePath = `services/${crypto.randomUUID()}.${media.ext}`;
+  const result = await sb().storage.from(BUCKET).upload(storagePath, file.buffer, { contentType: media.mime, upsert: false });
+  if (result.error) throw new Error(result.error.message);
+  return storagePath;
+}
+
+router.post('/services', uploadServiceImage, async (req, res) => {
+  const parsed = readServiceFields(req.body);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  let imagePath = null;
+  if (req.file) {
+    try { imagePath = await storeServiceImage(req.file); }
+    catch (error) { return res.status(error.status || 500).json({ error: error.status ? error.message : 'Envoi de la photo impossible.' }); }
+  }
+  const slug = serviceSlug(parsed.patch.title);
+  const inserted = await sb().from('service_catalog').insert({ ...parsed.patch, slug, image_path: imagePath }).select('*').single();
+  if (inserted.error) {
+    if (imagePath) await sb().storage.from(BUCKET).remove([imagePath]);
+    if (inserted.error.code === '23505') return res.status(409).json({ error: 'Un service avec ce nom existe déjà.' });
+    throw new Error(inserted.error.message);
+  }
+  res.status(201).json(serviceView(inserted.data));
+});
+
+router.patch('/services/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Service invalide.' });
+  const parsed = readServiceFields(req.body, true);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  if (!Object.keys(parsed.patch).length) return res.status(400).json({ error: 'Rien à modifier.' });
+  if (parsed.patch.title) parsed.patch.slug = serviceSlug(parsed.patch.title);
+  const updated = await sb().from('service_catalog').update(parsed.patch).eq('id', id).select('*').maybeSingle();
+  if (updated.error?.code === '23505') return res.status(409).json({ error: 'Un service avec ce nom existe déjà.' });
+  const row = unwrap(updated);
+  if (!row) return res.status(404).json({ error: 'Service introuvable.' });
+  res.json(serviceView(row));
+});
+
+router.post('/services/:id/image', uploadServiceImage, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1 || !req.file) return res.status(400).json({ error: 'Service ou photo invalide.' });
+  const current = unwrap(await sb().from('service_catalog').select('*').eq('id', id).maybeSingle());
+  if (!current) return res.status(404).json({ error: 'Service introuvable.' });
+  let imagePath;
+  try { imagePath = await storeServiceImage(req.file); }
+  catch (error) { return res.status(error.status || 500).json({ error: error.status ? error.message : 'Envoi de la photo impossible.' }); }
+  const updated = await sb().from('service_catalog').update({ image_path: imagePath }).eq('id', id).select('*').single();
+  if (updated.error) { await sb().storage.from(BUCKET).remove([imagePath]); throw new Error(updated.error.message); }
+  if (current.image_path) await sb().storage.from(BUCKET).remove([current.image_path]);
+  res.json(serviceView(updated.data));
+});
+
+router.delete('/services/:id/image', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Service invalide.' });
+  const current = unwrap(await sb().from('service_catalog').select('id,image_path').eq('id', id).maybeSingle());
+  if (!current) return res.status(404).json({ error: 'Service introuvable.' });
+  if (!current.image_path) return res.status(409).json({ error: 'Ce service utilise déjà son image par défaut.' });
+  unwrap(await sb().from('service_catalog').update({ image_path: null }).eq('id', id));
+  await sb().storage.from(BUCKET).remove([current.image_path]);
+  const updated = unwrap(await sb().from('service_catalog').select('*').eq('id', id).single());
+  res.json(serviceView(updated));
+});
+
+router.delete('/services/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Service invalide.' });
+  const current = unwrap(await sb().from('service_catalog').select('id,image_path').eq('id', id).maybeSingle());
+  if (!current) return res.status(404).json({ error: 'Service introuvable.' });
+  unwrap(await sb().from('service_catalog').delete().eq('id', id));
+  if (current.image_path) await sb().storage.from(BUCKET).remove([current.image_path]);
+  res.json({ message: 'Service supprimé. Les demandes déjà enregistrées conservent le libellé choisi.' });
 });
 
 /* ---------- Commentaires ---------- */

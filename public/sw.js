@@ -2,20 +2,22 @@
 // Service worker — mode invité hors-ligne.
 //
 // Principe : l'App NOUH-TECH doit s'ouvrir et se parcourir sans connexion,
-// comme un invité qui consulte le catalogue. Les pages publiques visitées
-// (services, accueil, galerie, FAQ…) sont mises en cache au premier passage
-// en ligne, puis servies depuis le cache quand le réseau disparaît.
+// comme un invité qui consulte le catalogue. Les pages FAQ, réalisations,
+// galerie, services et leurs données publiques sont préchargées ou mises en
+// cache après une première visite, puis servies sans réseau.
 //
 // Limites volontaires :
-// - jamais d'interception de l'API (/api/), ni du panel (/admin), ni des
-//   envois (POST, formulaires) : sans connexion, une demande ne peut pas
+// - aucune donnée privée ni mutation d'API n'est mise en cache ; seules les
+//   lectures publiques du catalogue et de la galerie sont conservées ;
+// - le panel (/admin) et les envois (POST, formulaires) restent exclus : sans
+//   connexion, une demande ne peut pas
 //   être envoyée, elle n'est jamais mise en file d'attente silencieusement ;
 // - la page de demande et les pages liées à un identifiant client ne sont
 //   pas précachées : hors-ligne, elles affichent le mode invité avec le
 //   message « connexion requise pour envoyer » ;
 // - les réponses privées ou d'erreur ne sont jamais mises en cache.
 
-const CACHE = 'nts-guest-v7-1';
+const CACHE = 'nts-guest-v9-service-editor';
 
 // Pages publiques précachées dès l'installation : la page d'ouverture de
 // l'App et l'accueil doivent fonctionner même à la toute première ouverture
@@ -26,6 +28,19 @@ const SHELL = [
   '/services1.html',
   '/services2.html',
   '/index.html',
+  '/faq.html',
+  '/realisations.html',
+  '/galerie.html',
+  '/js/services.js',
+  '/js/services.js?v=2',
+  '/js/app.js?v=6.3-dark1',
+  '/js/gallery.js',
+  '/js/v611.js?v=6.2-bento1',
+  '/assets/v611-motion.js',
+  '/js/consent.js',
+  '/css/style.css?v=6.4-admin2',
+  '/css/public-refresh.css?v=4',
+  '/images/antenne-parabolique-bg.webp',
   '/logo-192.png',
   '/logo-512.png',
   '/logo.webp'
@@ -67,6 +82,22 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then((cache) => cache.addAll(SHELL))
+      .then(async (cache) => {
+        await Promise.allSettled([cache.add('/api/gallery'), cache.add('/api/services')]);
+        try {
+          const response = await fetch('/api/gallery');
+          if (!response.ok) return;
+          await cache.put('/api/gallery', response.clone());
+          const gallery = await response.json();
+          const photos = (Array.isArray(gallery.photos) ? gallery.photos : []).slice(0, 8);
+          await Promise.allSettled(photos.map(async (photo) => {
+            if (typeof photo.url !== 'string' || !photo.url.startsWith('/media/gallery/')) return;
+            const image = await fetch(photo.url);
+            const size = Number(image.headers.get('content-length') || 0);
+            if (image.ok && size > 0 && size <= 2621440) await cache.put(photo.url, image);
+          }));
+        } catch (_) {}
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -88,8 +119,24 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Jamais d'interception : envois, API, panel, autres origines.
+  // Aucune mutation ni donnée privée n'est mise en cache. Catalogue et galerie sont publics.
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname === '/api/services' || url.pathname === '/api/gallery') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || new Response(JSON.stringify({ error: 'Contenu hors ligne indisponible.' }), {
+          status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' }
+        }))
+    );
+    return;
+  }
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return;
 
   if (request.mode === 'navigate') {
@@ -130,9 +177,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          const isGalleryImage = url.pathname.startsWith('/media/gallery/') && /\.(?:jpg|jpeg|png|webp)$/i.test(url.pathname);
+          const size = Number(response.headers.get('content-length') || 0);
+          if (response.ok && (!isGalleryImage || (size > 0 && size <= 2621440))) {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+            caches.open(CACHE).then(async (cache) => {
+              await cache.put(request, copy);
+              if (isGalleryImage) {
+                const mediaKeys = (await cache.keys()).filter((key) => new URL(key.url).pathname.startsWith('/media/gallery/'));
+                while (mediaKeys.length > 50) await cache.delete(mediaKeys.shift());
+              }
+            });
           }
           return response;
         })
