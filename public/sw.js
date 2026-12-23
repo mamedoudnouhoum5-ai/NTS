@@ -17,7 +17,7 @@
 //   message « connexion requise pour envoyer » ;
 // - les réponses privées ou d'erreur ne sont jamais mises en cache.
 
-const CACHE = 'nts-guest-v8-services-offline';
+const CACHE = 'nts-guest-v9-service-editor';
 
 // Pages publiques précachées dès l'installation : la page d'ouverture de
 // l'App et l'accueil doivent fonctionner même à la toute première ouverture
@@ -32,13 +32,13 @@ const SHELL = [
   '/realisations.html',
   '/galerie.html',
   '/js/services.js',
-  '/js/services.js?v=1',
+  '/js/services.js?v=2',
   '/js/app.js?v=6.3-dark1',
   '/js/gallery.js',
   '/js/v611.js?v=6.2-bento1',
   '/assets/v611-motion.js',
   '/js/consent.js',
-  '/css/style.css?v=6.4-admin1',
+  '/css/style.css?v=6.4-admin2',
   '/css/public-refresh.css?v=4',
   '/images/antenne-parabolique-bg.webp',
   '/logo-192.png',

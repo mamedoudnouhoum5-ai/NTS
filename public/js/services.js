@@ -23,6 +23,8 @@
     title.textContent = service.title;
     const description = document.createElement('p');
     description.textContent = service.description;
+    const comment = service.comment ? document.createElement('p') : null;
+    if (comment) { comment.className = 'service-comment'; comment.textContent = service.comment; }
     const actions = document.createElement('div');
     actions.className = 'service-actions';
     const link = document.createElement('a');
@@ -30,7 +32,9 @@
     link.href = `/demande.html?service=${encodeURIComponent(service.title)}`;
     link.textContent = 'Demander';
     actions.appendChild(link);
-    card.append(category, title, description, actions);
+    card.append(category, title, description);
+    if (comment) card.appendChild(comment);
+    card.appendChild(actions);
     return card;
   }
 

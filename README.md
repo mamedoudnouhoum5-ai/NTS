@@ -3,7 +3,7 @@
 Site Express + Supabase (PostgreSQL et stockage de fichiers).
 
 - **Clients : aucun compte.** Ils déposent une demande, consultent le catalogue et la galerie, et laissent des commentaires. Au premier dépôt, ils reçoivent un identifiant `NTS-XXXX-XXXX-XXXX`. La page « Mes demandes » liste leurs demandes sur leur téléphone, et la recherche par identifiant les retrouve sur n'importe quel appareil.
-- **Un seul administrateur : le propriétaire.** Le panel gère les demandes, clients, galerie, services (création, modification, photo, publication, suppression), commentaires et sécurité.
+- **Un seul administrateur : le propriétaire.** La section « Services » affiche les fiches avec leurs photos ; en sélectionnant un service, le propriétaire peut modifier ses informations, sa description et son commentaire, remplacer/supprimer sa photo, ou supprimer la fiche. L’ajout d’un service se fait depuis la même section.
 - **Galerie** publique : blocs Photos et Vidéos, alimentés depuis le panel (50 Mo max par fichier ; JPG, PNG, WebP, MP4, WebM).
 - **Consultation hors-ligne :** FAQ, réalisations, galerie et services sont préchargés ou mis en cache après une visite en ligne. Le cache public est limité aux données galerie/catalogue et à 50 photos déjà chargées (2,5 Mo maximum chacune) ; les vidéos, formulaires, demandes personnelles et panneau admin nécessitent le réseau.
 ## Thème sombre unique
@@ -14,7 +14,7 @@ Le backend ne stocke aucun thème : `server.js` et les routes sous `server/` ne 
 
 ## Supabase
 
-Le projet Supabase `NTS` est configuré avec le schéma versionné dans `supabase/migrations/` : le schéma initial et la migration `20261223163500_service_catalog.sql` ajoutent le catalogue des services, les données de départ, les index et les règles RLS sans accès direct pour `anon`/`authenticated`. Les photos sont conservées dans le bucket public `gallery` (écriture réservée au serveur). Le fichier `.env.example` pointe vers ce projet ; il ne contient aucune clé secrète.
+Le projet Supabase `NTS` est configuré avec le schéma versionné dans `supabase/migrations/` : le schéma initial, `20261223163500_service_catalog.sql` pour le catalogue et `20261223170400_service_comments.sql` pour le commentaire éditorial facultatif de chaque service. Le catalogue conserve les données de départ, les index et les règles RLS sans accès direct pour `anon`/`authenticated`. Les photos sont conservées dans le bucket public `gallery` (écriture réservée au serveur). Le fichier `.env.example` pointe vers ce projet ; il ne contient aucune clé secrète.
 
 Pour appliquer une nouvelle migration au projet Supabase lié, exécuter `supabase db push` (ou appliquer le fichier SQL dans le SQL Editor) **avant le déploiement du backend**. La version initiale se met en place avec `supabase link --project-ref <ref>` puis `supabase db push`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` côté navigateur, dans Git ou dans un ZIP.
 

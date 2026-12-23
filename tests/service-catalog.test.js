@@ -16,11 +16,13 @@ const requestPayload = (service) => ({
 
 test('catalogue services : migration idempotente, données initiales et sécurité RLS', () => {
   const sql = read('supabase/migrations/20261223163500_service_catalog.sql');
+  const comments = read('supabase/migrations/20261223170400_service_comments.sql');
   assert.match(sql, /create table if not exists public\.service_catalog/);
   assert.match(sql, /alter table public\.service_catalog enable row level security/);
   assert.match(sql, /revoke all on public\.service_catalog from anon, authenticated/);
   assert.match(sql, /on conflict \(slug\) do nothing/);
   assert.equal((sql.match(/^  \('/gm) || []).length, 13, 'les 13 services existants doivent être préremplis');
+  assert.match(comments, /add column if not exists comment text not null default ''/);
 });
 
 test('catalogue services : API publique en lecture seule et mutations réservées au propriétaire', () => {
@@ -32,16 +34,19 @@ test('catalogue services : API publique en lecture seule et mutations réservée
   assert.match(server, /app\.use\('\/api\/services', serviceRoutes\)/);
   assert.match(server, /app\.use\('\/api\/admin', csrfProtection, adminRoutes\)/);
   assert.match(adminRoute, /router\.use\(requireOwner\)/);
-  for (const action of ["router.get('/services'", "router.post('/services'", "router.patch('/services/:id'", "router.post('/services/:id/image'", "router.delete('/services/:id'"]) {
+  for (const action of ["router.get('/services'", "router.post('/services'", "router.patch('/services/:id'", "router.post('/services/:id/image'", "router.delete('/services/:id/image'", "router.delete('/services/:id'"]) {
     assert.ok(adminRoute.includes(action), `route de service manquante : ${action}`);
   }
   assert.match(adminRoute, /5 \* 1024 \* 1024/);
   assert.match(adminRoute, /Le nom du service doit contenir/);
+  assert.match(adminRoute, /comment: row\.comment \|\| ''/);
   assert.match(adminRoute, /Les demandes déjà enregistrées conservent le libellé/);
 });
 
 test('catalogue services : pages publiques et formulaire consomment la liste active', () => {
   const client = read('public/js/services.js');
+  const admin = read('public/js/admin.js');
+  const adminHtml = read('public/admin.html');
   const requestRoute = read('server/routes/requests.js');
   assert.match(client, /fetch\('\/api\/services'/);
   assert.match(read('public/services1.html'), /data-service-catalog="tv"/);
@@ -49,6 +54,13 @@ test('catalogue services : pages publiques et formulaire consomment la liste act
   assert.match(read('public/demande.html'), /\/js\/services\.js/);
   assert.match(requestRoute, /from\('service_catalog'\)\.select\('title'\)\.eq\('active', true\)/);
   assert.match(requestRoute, /validateRequest\(req\.body, new Set/);
+  assert.match(adminHtml, /data-target="services-panel"/);
+  assert.match(adminHtml, /id="services-admin-list"/);
+  assert.match(adminHtml, /id="service-edit-form"/);
+  assert.match(adminHtml, /id="service-remove-image"/);
+  assert.match(admin, /card\.addEventListener\('click', \(\) => showServiceEditor\(item\)\)/);
+  assert.match(admin, /comment: editor\.elements\.comment\.value/);
+  assert.match(client, /comment\.textContent = service\.comment/);
 });
 
 test('la validation accepte les prestations actives ajoutées et rejette celles retirées', () => {

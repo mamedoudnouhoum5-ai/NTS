@@ -65,4 +65,6 @@ test('panel Android : les cartes statistiques et catalogue restent dans le viewp
   assert.match(css, /\.nt-admin-page \{ overflow-x: clip; \}/);
   assert.match(css, /\.stat-card h2,[\s\S]*?overflow-wrap: anywhere;/);
   assert.match(css, /\.nt-service-admin-card \{[^}]*min-width: 0;[^}]*max-width: 100%;/);
+  assert.match(css, /\.nt-service-admin-card:focus-visible/);
+  assert.match(css, /\.nt-service-editor \{ scroll-margin-top:/);
 });

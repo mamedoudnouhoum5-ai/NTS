@@ -220,7 +220,7 @@ const SERVICE_CATEGORIES = new Set(['tv', 'informatique', 'documents', 'autre'])
 const SERVICE_CATEGORY_LABELS = { tv: 'TV & paraboles', informatique: 'Informatique & réseau', documents: 'Documents & formation', autre: 'Autres services' };
 const serviceView = row => ({
   id: row.id, slug: row.slug, category: row.category, categoryLabel: SERVICE_CATEGORY_LABELS[row.category] || SERVICE_CATEGORY_LABELS.autre,
-  title: row.title, description: row.description, imageUrl: row.image_path ? `/media/gallery/${row.image_path}` : row.image_url,
+  title: row.title, description: row.description, comment: row.comment || '', imageUrl: row.image_path ? `/media/gallery/${row.image_path}` : row.image_url,
   position: row.position, active: row.active, imagePath: row.image_path || null
 });
 const serviceSlug = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90) || 'service';
@@ -245,6 +245,7 @@ function readServiceFields(body, partial = false) {
     patch.description = clean(body.description, 1200);
     if (patch.description.length < 5) return { error: 'La description doit contenir au moins 5 caractères.' };
   }
+  if (!partial || body.comment !== undefined) patch.comment = clean(body.comment, 1200);
   if (!partial || body.position !== undefined) {
     const position = body.position === undefined || body.position === '' ? 0 : Number(body.position);
     if (!Number.isInteger(position) || position < 0 || position > 100000) return { error: 'Ordre d’affichage invalide.' };
@@ -311,6 +312,18 @@ router.post('/services/:id/image', uploadServiceImage, async (req, res) => {
   if (updated.error) { await sb().storage.from(BUCKET).remove([imagePath]); throw new Error(updated.error.message); }
   if (current.image_path) await sb().storage.from(BUCKET).remove([current.image_path]);
   res.json(serviceView(updated.data));
+});
+
+router.delete('/services/:id/image', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Service invalide.' });
+  const current = unwrap(await sb().from('service_catalog').select('id,image_path').eq('id', id).maybeSingle());
+  if (!current) return res.status(404).json({ error: 'Service introuvable.' });
+  if (!current.image_path) return res.status(409).json({ error: 'Ce service utilise déjà son image par défaut.' });
+  unwrap(await sb().from('service_catalog').update({ image_path: null }).eq('id', id));
+  await sb().storage.from(BUCKET).remove([current.image_path]);
+  const updated = unwrap(await sb().from('service_catalog').select('*').eq('id', id).single());
+  res.json(serviceView(updated));
 });
 
 router.delete('/services/:id', async (req, res) => {
