@@ -7,6 +7,15 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8');
+const png = (relativePath) => fs.readFileSync(path.join(root, relativePath));
+
+function assertPng(relativePath, expectedColorType) {
+  const bytes = png(relativePath);
+  assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${relativePath}: signature PNG`);
+  assert.ok(bytes.readUInt32BE(16) > 0 && bytes.readUInt32BE(20) > 0, `${relativePath}: dimensions PNG valides`);
+  assert.equal(bytes[25], expectedColorType, `${relativePath}: format de couleur PNG`);
+  return bytes;
+}
 
 test('application mobile seule : Capacitor démarre sur le serveur en ligne, page Services', () => {
   const config = JSON.parse(read('capacitor.config.json'));
@@ -16,8 +25,34 @@ test('application mobile seule : Capacitor démarre sur le serveur en ligne, pag
   assert.equal(config.server.cleartext, false);
 });
 
+test('APK Android : icône adaptative et variantes Web/PWA partagent le logo NTS transparent', () => {
+  const source = assertPng('public/logo-512.png', 6);
+  const adaptive = read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
+  assert.match(adaptive, /@mipmap\/ic_launcher_foreground/);
+  for (const [density, size] of [['mdpi', 108], ['hdpi', 162], ['xhdpi', 216], ['xxhdpi', 324], ['xxxhdpi', 432]]) {
+    const bytes = assertPng(`android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png`, 6);
+    assert.equal(bytes.readUInt32BE(16), size);
+    assert.notDeepEqual(bytes, source);
+  }
+  const manifest = JSON.parse(read('public/site.webmanifest'));
+  assert.ok(manifest.icons.some((icon) => icon.src === '/logo-512.png'));
+});
+
+test('APK Android : les écrans de lancement utilisent le même emblème en toutes orientations', () => {
+  for (const image of [
+    'android/app/src/main/res/drawable/splash.png',
+    'android/app/src/main/res/drawable-port-mdpi/splash.png',
+    'android/app/src/main/res/drawable-port-xxxhdpi/splash.png',
+    'android/app/src/main/res/drawable-land-mdpi/splash.png',
+    'android/app/src/main/res/drawable-land-xxxhdpi/splash.png'
+  ]) {
+    assertPng(image, 2);
+  }
+});
+
 test('application mobile seule : le workflow GitHub Actions construit un APK téléchargeable', () => {
   const workflow = read('.github/workflows/build-android.yml');
+  assert.match(workflow, /manus\/\*\*/);
   assert.match(workflow, /assembleRelease/);
   assert.match(workflow, /upload-artifact/);
   assert.match(workflow, /ANDROID_KEYSTORE_BASE64/);

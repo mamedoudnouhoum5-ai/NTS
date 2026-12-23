@@ -1,10 +1,11 @@
-# NOUH-TECH SERVICE — V6.3 (thème sombre unique, sans comptes clients, Supabase)
+# NOUH-TECH SERVICE — V6.4 (catalogue administrable, mode invité hors-ligne)
 
 Site Express + Supabase (PostgreSQL et stockage de fichiers).
 
 - **Clients : aucun compte.** Ils déposent une demande, consultent le catalogue et la galerie, et laissent des commentaires. Au premier dépôt, ils reçoivent un identifiant `NTS-XXXX-XXXX-XXXX`. La page « Mes demandes » liste leurs demandes sur leur téléphone, et la recherche par identifiant les retrouve sur n'importe quel appareil.
-- **Un seul administrateur : le propriétaire.** Lien « Panel administratif » → page de connexion → panel (demandes, clients, galerie photos/vidéos, commentaires, journaux, export CSV).
+- **Un seul administrateur : le propriétaire.** Le panel gère les demandes, clients, galerie, services (création, modification, photo, publication, suppression), commentaires et sécurité.
 - **Galerie** publique : blocs Photos et Vidéos, alimentés depuis le panel (50 Mo max par fichier ; JPG, PNG, WebP, MP4, WebM).
+- **Consultation hors-ligne :** FAQ, réalisations, galerie et services sont préchargés ou mis en cache après une visite en ligne. Le cache public est limité aux données galerie/catalogue et à 50 photos déjà chargées (2,5 Mo maximum chacune) ; les vidéos, formulaires, demandes personnelles et panneau admin nécessitent le réseau.
 ## Thème sombre unique
 
 Le site utilise un **thème sombre unique** (`data-theme="dark"` sur toutes les pages, palette sombre dans `public/css/style.css` et `public/css/public-refresh.css`). Il n'y a plus de thème clair ni de bouton de bascule : le bouton lune/soleil, le sélecteur de thème et le stockage `nt-theme` ont été supprimés du frontend (HTML, CSS et JavaScript). Le manifeste PWA (`public/site.webmanifest`) et la meta `theme-color` utilisent la couleur sombre `#0d1422`.
@@ -13,9 +14,9 @@ Le backend ne stocke aucun thème : `server.js` et les routes sous `server/` ne 
 
 ## Supabase
 
-Le projet Supabase `NTS` est configuré avec le schéma versionné dans `supabase/migrations/20261209084100_initial_schema.sql` : tables, index, contraintes, fonction de limitation de débit, RLS sans accès direct pour `anon`/`authenticated` et bucket public en lecture `gallery` (écriture réservée au serveur). Le fichier `.env.example` pointe vers ce projet ; il ne contient aucune clé secrète.
+Le projet Supabase `NTS` est configuré avec le schéma versionné dans `supabase/migrations/` : le schéma initial et la migration `20261223163500_service_catalog.sql` ajoutent le catalogue des services, les données de départ, les index et les règles RLS sans accès direct pour `anon`/`authenticated`. Les photos sont conservées dans le bucket public `gallery` (écriture réservée au serveur). Le fichier `.env.example` pointe vers ce projet ; il ne contient aucune clé secrète.
 
-Pour initialiser un autre projet Supabase, appliquer cette migration avec la CLI Supabase (`supabase link --project-ref <ref>` puis `supabase db push`) ou via le SQL Editor. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` côté navigateur, dans Git ou dans un ZIP.
+Pour appliquer une nouvelle migration au projet Supabase lié, exécuter `supabase db push` (ou appliquer le fichier SQL dans le SQL Editor) **avant le déploiement du backend**. La version initiale se met en place avec `supabase link --project-ref <ref>` puis `supabase db push`. Ne jamais exposer `SUPABASE_SERVICE_ROLE_KEY` côté navigateur, dans Git ou dans un ZIP.
 
 Supabase fournit la base PostgreSQL et le stockage, mais n’héberge pas ce serveur Express : le site doit tourner sur un hébergeur Node.js (le Blueprint Render `render.yaml` est fourni).
 

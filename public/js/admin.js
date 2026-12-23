@@ -413,6 +413,82 @@
     });
   }
 
+  const serviceCategories = [
+    ['tv', 'TV & paraboles'], ['informatique', 'Informatique & réseau'],
+    ['documents', 'Documents & formation'], ['autre', 'Autres services']
+  ];
+
+  async function loadServices() {
+    const items = await window.NT.api('/api/admin/services');
+    const host = $('#services-admin-list');
+    host.replaceChildren();
+    if (!items.length) { host.appendChild(textEl('p', 'form-help', 'Aucun service enregistré.')); return; }
+    items.forEach((item) => {
+      const card = textEl('article', 'glass-card nt-service-admin-card');
+      const image = document.createElement('img');
+      image.className = 'nt-service-admin-image'; image.src = item.imageUrl || '/logo.webp'; image.alt = `Photo : ${item.title}`;
+      image.loading = 'lazy'; image.decoding = 'async';
+      const title = input(`Nom du service ${item.id}`, 'text', item.title); title.el.maxLength = 120; title.el.required = true;
+      const categoryWrap = document.createElement('div');
+      const category = document.createElement('select'); category.className = 'select'; category.setAttribute('aria-label', `Catégorie du service ${item.id}`);
+      serviceCategories.forEach(([value, label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; option.selected = value === item.category; category.appendChild(option); });
+      categoryWrap.appendChild(category);
+      const descriptionWrap = document.createElement('div');
+      const description = document.createElement('textarea'); description.className = 'textarea'; description.value = item.description || '';
+      description.maxLength = 1200; description.required = true; description.setAttribute('aria-label', `Description du service ${item.id}`);
+      descriptionWrap.appendChild(description);
+      const position = input(`Ordre d’affichage du service ${item.id}`, 'number', item.position); position.el.min = '0'; position.el.max = '100000'; position.el.step = '1';
+      const activeLabel = document.createElement('label'); activeLabel.className = 'nt-inline-check';
+      const active = document.createElement('input'); active.type = 'checkbox'; active.checked = item.active;
+      activeLabel.append(active, document.createTextNode(' Visible sur le site et dans les demandes'));
+      const actions = textEl('div', 'actions');
+      const save = textEl('button', 'btn btn-primary', 'Enregistrer'); save.type = 'button';
+      const replaceInput = document.createElement('input'); replaceInput.type = 'file'; replaceInput.accept = 'image/jpeg,image/png,image/webp'; replaceInput.hidden = true;
+      const replace = textEl('button', 'btn btn-secondary', 'Changer la photo'); replace.type = 'button';
+      const remove = textEl('button', 'btn btn-secondary', 'Supprimer'); remove.type = 'button';
+      save.addEventListener('click', async () => {
+        if (title.el.value.trim().length < 2 || description.value.trim().length < 5) { flash('#services-alert', 'Le nom et la description doivent être renseignés.'); return; }
+        save.disabled = true;
+        try {
+          await window.NT.api(`/api/admin/services/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.el.value, category: category.value, description: description.value, position: Number(position.el.value || 0), active: active.checked }) });
+          flash('#services-alert', 'Service mis à jour.', true);
+        } catch (error) { flash('#services-alert', error.message); } finally { save.disabled = false; }
+      });
+      replace.addEventListener('click', () => replaceInput.click());
+      replaceInput.addEventListener('change', async () => {
+        const file = replaceInput.files[0]; if (!file) return;
+        if (file.size > 5 * 1024 * 1024) { flash('#services-alert', 'Photo trop lourde (5 Mo maximum).'); replaceInput.value = ''; return; }
+        const body = new FormData(); body.append('file', file); replace.disabled = true;
+        try { await window.NT.api(`/api/admin/services/${item.id}/image`, { method: 'POST', body }); flash('#services-alert', 'Photo du service remplacée.', true); await loadServices(); }
+        catch (error) { flash('#services-alert', error.message); } finally { replace.disabled = false; }
+      });
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`Supprimer « ${item.title} » ? Les demandes déjà enregistrées garderont leur libellé.`)) return;
+        remove.disabled = true;
+        try { await window.NT.api(`/api/admin/services/${item.id}`, { method: 'DELETE' }); flash('#services-alert', 'Service supprimé.', true); await loadServices(); }
+        catch (error) { flash('#services-alert', error.message); remove.disabled = false; }
+      });
+      actions.append(save, replace, replaceInput, remove);
+      card.append(image, title.wrap, categoryWrap, descriptionWrap, position.wrap, activeLabel, actions);
+      host.appendChild(card);
+    });
+  }
+
+  function initServiceForm() {
+    const form = $('#service-form'); if (!form) return;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const file = form.elements.file.files[0];
+      if (file && file.size > 5 * 1024 * 1024) { flash('#services-alert', 'Photo trop lourde (5 Mo maximum).'); return; }
+      const button = form.querySelector('button[type="submit"]'); button.disabled = true;
+      try {
+        await window.NT.api('/api/admin/services', { method: 'POST', body: new FormData(form) });
+        form.reset(); flash('#services-alert', 'Service ajouté au catalogue.', true); await loadServices();
+      } catch (error) { flash('#services-alert', error.message); } finally { button.disabled = false; }
+    });
+  }
+
   async function loadComments() {
     const status = $('#comment-filter')?.value || '';
     const items = await window.NT.api(`/api/admin/comments${status ? `?status=${status}` : ''}`);
@@ -451,6 +527,7 @@
       if (panel) panel.hidden = false;
       if (tab.dataset.target === 'dashboard') refreshDashboard();
       if (tab.dataset.target === 'gallery-panel') loadGallery().catch((error) => show(error.message));
+      if (tab.dataset.target === 'services-panel') loadServices().catch((error) => flash('#services-alert', error.message));
       if (tab.dataset.target === 'comments-panel') loadComments().catch((error) => show(error.message));
     }));
   }
@@ -458,6 +535,7 @@
   document.addEventListener('DOMContentLoaded', async () => {
     initTabs();
     initGalleryForm();
+    initServiceForm();
     $('#admin-logout')?.addEventListener('click', logout);
     $('#comment-filter')?.addEventListener('change', () => loadComments().catch((error) => show(error.message)));
     $('#request-filter').addEventListener('change', () => loadRequests().catch((error) => show(error.message)));

@@ -10,11 +10,11 @@ const SERVICES = new Set([
 const clean = (v, max = 500) => typeof v === 'string' ? v.trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, max) : '';
 
 // Demande sans compte : le nom est obligatoire.
-function validateRequest(body) {
+function validateRequest(body, activeServices = SERVICES, { checkActiveService = true } = {}) {
   const service = clean(body.service, 120), description = clean(body.description, 2000), city = clean(body.city, 100), quarter = clean(body.quarter, 120), phone = clean(body.phone, 20);
   const preferredDate = clean(body.preferredDate, 10), preferredTime = clean(body.preferredTime, 20);
   const addressDetails = clean(body.addressDetails, 300), visitorName = clean(body.visitorName, 120), visitorEmail = clean(body.visitorEmail, 160).toLowerCase();
-  if (!SERVICES.has(service) || description.length < 5 || city.length < 2 || quarter.length < 2 || !PHONE_RE.test(phone)) return { error: 'Informations de demande invalides.' };
+  if ((checkActiveService && !activeServices.has(service)) || description.length < 5 || city.length < 2 || quarter.length < 2 || !PHONE_RE.test(phone)) return { error: 'Informations de demande invalides.' };
   if (preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) return { error: 'Date souhaitée invalide.' };
   if (preferredDate && preferredDate < new Date().toISOString().slice(0, 10)) return { error: 'La date souhaitée ne peut pas être passée.' };
   if (preferredTime && !['Matin', 'Après-midi', 'Soir'].includes(preferredTime)) return { error: 'Créneau souhaité invalide.' };

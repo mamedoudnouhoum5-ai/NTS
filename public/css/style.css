@@ -2354,7 +2354,7 @@ body.nt-v61-page .btn-primary { color: var(--text-on-accent, #fff); }
 .nt-widget-sortable:hover .nt-widget-controls,
 .nt-widget-sortable:focus-within .nt-widget-controls { opacity: 1; }
 .nt-widget-move { width: 28px; height: 28px; display: grid; place-items: center; color: var(--muted); background: var(--surface-hover); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
-@media (max-width: 760px) { .nt-widget-controls { opacity: 1; } .nt-widget-grip { display: none; } }
+@media (max-width: 760px) { .nt-widget-controls { position: static; justify-content: flex-end; margin: 8px 0 0; opacity: 1; } .nt-widget-grip { display: none; } }
 /* Les règles d'affichage des liens doivent respecter l'attribut hidden posé par l'état de session. */
 .nt-more-link[hidden], .nt-side-link[hidden], .nt-mobile-link[hidden] { display: none !important; }
 html.nt-motion-fallback .nt-reveal { opacity: 0; transform: translateY(22px); transition: opacity .65s ease,transform .65s ease; }
@@ -2993,4 +2993,39 @@ body.nt-v61-page .navbar { display: none !important; }
   .admin-tab {
     flex-basis: 100%;
   }
+}
+
+
+/* Catalogue de services dans le panneau propriétaire. */
+.nt-service-admin-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 18px 0; min-width: 0; }
+.nt-service-admin-card { display: grid; gap: 10px; min-width: 0; max-width: 100%; padding: 14px; overflow-wrap: anywhere; }
+.nt-service-admin-card > * { min-width: 0; max-width: 100%; }
+.nt-service-admin-image { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; background: #0d1422; }
+.nt-service-admin-card .textarea { min-height: 110px; }
+.nt-admin-page { overflow-x: clip; }
+.admin-layout > section,
+.nt-chart-layout > *,
+.nt-chart-head > div,
+.nt-chart-meta > *,
+.nt-chart-actions,
+.kpi-panel,
+.stat-card { min-width: 0; max-width: 100%; }
+.stat-card h2,
+.kpi-panel .eyebrow,
+.kpi-panel h2,
+.nt-chart-head h2,
+.nt-chart-head h3 { overflow-wrap: anywhere; }
+.stat-card h2 { line-height: 1.25; }
+
+@media (max-width: 680px) {
+  .nt-admin-page .admin-layout,
+  .nt-admin-page .admin-layout > section,
+  .nt-admin-page .admin-panel,
+  .nt-admin-page .nt-chart-layout { width: 100%; }
+  .nt-chart-head { align-items: stretch; }
+  .nt-chart-period { flex-wrap: wrap; min-width: 0; }
+  .nt-chart-period select { max-width: 100%; }
+  .nt-chart-meta { align-items: flex-start; }
+  .nt-chart-actions { width: 100%; }
+  .nt-chart-actions .btn { flex: 0 1 auto; }
 }
