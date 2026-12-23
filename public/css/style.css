@@ -3011,7 +3011,8 @@ body.nt-v61-page .navbar { display: none !important; }
 /* Catalogue de services dans le panneau propriétaire. */
 .nt-service-filters { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(190px, .8fr); gap: 12px; margin: 18px 0; }
 .nt-service-filters .form-group { margin: 0; }
-@media (max-width: 640px) { .nt-service-filters { grid-template-columns: 1fr; } }
+.nt-service-show-all { align-self: end; min-height: 44px; white-space: nowrap; }
+@media (max-width: 640px) { .nt-service-filters { grid-template-columns: 1fr; } .nt-service-show-all { width: 100%; } }
 .nt-service-admin-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 18px 0; min-width: 0; }
 .nt-service-admin-card { display: grid; gap: 10px; min-width: 0; max-width: 100%; padding: 14px; overflow-wrap: anywhere; }
 .nt-service-admin-card > * { min-width: 0; max-width: 100%; }

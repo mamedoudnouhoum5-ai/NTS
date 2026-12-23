@@ -23,6 +23,8 @@
         <div class="nt-service-filters" role="search" aria-label="Filtrer les services">
           <div class="form-group"><label for="service-search">Rechercher</label><input class="input" id="service-search" type="search" placeholder="Nom ou description…" autocomplete="off"></div>
           <div class="form-group"><label for="service-category-filter">Catégorie</label><select class="select" id="service-category-filter"><option value="all">Toutes les catégories</option><option value="tv">TV &amp; paraboles</option><option value="informatique">Informatique &amp; réseau</option><option value="documents">Documents &amp; formation</option><option value="autre">Autres services</option></select></div>
+          <div class="form-group"><label for="service-sort">Trier par</label><select class="select" id="service-sort"><option value="position">Ordre d’affichage</option><option value="name-asc">Nom (A → Z)</option><option value="name-desc">Nom (Z → A)</option></select></div>
+          <button class="btn btn-secondary nt-service-show-all" id="service-show-all" type="button">Afficher tous les services</button>
         </div>
         <div id="services-admin-list" class="nt-service-admin-list" aria-label="Services disponibles"></div>
         <section id="service-editor" class="form-card glass-card nt-service-editor" aria-labelledby="service-editor-title" hidden>

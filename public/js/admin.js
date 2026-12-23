@@ -460,9 +460,16 @@
     if (!host) return;
     const query = ($('#service-search')?.value || '').trim().toLocaleLowerCase('fr-FR');
     const category = $('#service-category-filter')?.value || 'all';
+    const sort = $('#service-sort')?.value || 'position';
     const visible = serviceItems.filter((item) => {
       const haystack = [item.title, item.description, item.comment, item.categoryLabel].join(' ').toLocaleLowerCase('fr-FR');
       return (category === 'all' || item.category === category) && (!query || haystack.includes(query));
+    }).sort((left, right) => {
+      if (sort === 'name-asc' || sort === 'name-desc') {
+        const comparison = String(left.title || '').localeCompare(String(right.title || ''), 'fr', { sensitivity: 'base' });
+        return sort === 'name-desc' ? -comparison : comparison;
+      }
+      return (Number(left.position) || 0) - (Number(right.position) || 0) || Number(left.id) - Number(right.id);
     });
     host.replaceChildren();
     if (count) count.textContent = String(visible.length);
@@ -565,6 +572,16 @@
     });
     $('#service-search')?.addEventListener('input', renderServiceCards);
     $('#service-category-filter')?.addEventListener('change', renderServiceCards);
+    $('#service-sort')?.addEventListener('change', renderServiceCards);
+    $('#service-show-all')?.addEventListener('click', () => {
+      const search = $('#service-search');
+      const category = $('#service-category-filter');
+      const sort = $('#service-sort');
+      if (search) search.value = '';
+      if (category) category.value = 'all';
+      if (sort) sort.value = 'position';
+      renderServiceCards();
+    });
     $('#service-edit-image-file')?.addEventListener('change', async (event) => {
       const fileInput = event.currentTarget;
       const file = fileInput.files[0]; if (!file || !selectedService) return;
