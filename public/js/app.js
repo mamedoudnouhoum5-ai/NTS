@@ -1,5 +1,20 @@
 (() => {
   'use strict';
+
+  // Écran de démarrage local : ne jamais afficher la page technique du fournisseur pendant le chargement.
+  const bootSplash = document.createElement('div');
+  bootSplash.id = 'nt-boot-splash';
+  bootSplash.setAttribute('role', 'status');
+  bootSplash.setAttribute('aria-label', 'Chargement de NOUH-TECH SERVICE');
+  bootSplash.innerHTML = '<img src="/logo.webp" alt="NOUH-TECH SERVICE">';
+  if (document.body) document.body.prepend(bootSplash);
+  else document.addEventListener('DOMContentLoaded', () => document.body?.prepend(bootSplash), { once: true });
+  const dismissBootSplash = () => {
+    bootSplash.classList.add('is-ready');
+    window.setTimeout(() => bootSplash.remove(), 260);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dismissBootSplash, { once: true });
+  else dismissBootSplash();
   let csrfToken = null;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
