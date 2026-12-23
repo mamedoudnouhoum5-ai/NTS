@@ -133,10 +133,41 @@ const cleanup = async () => {
   } catch (err) { console.error('[CLEANUP]', err.message); }
 };
 
+// Création automatique du propriétaire au démarrage, uniquement si les trois
+// variables ADMIN_* sont présentes dans l'environnement (cas du plan gratuit
+// Render, sans Shell). Le script refuse de créer un second compte : si un
+// propriétaire existe déjà, rien n'est modifié. Toute erreur est seulement
+// journalisée, le serveur continue de démarrer normalement.
+async function ensureOwnerOnStartup() {
+  const username = process.env.ADMIN_USERNAME?.trim();
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!username && !email && !password) return;
+  try {
+    const bcrypt = require('bcryptjs');
+    if (!username || !email || !password) throw new Error('ADMIN_USERNAME, ADMIN_EMAIL et ADMIN_PASSWORD doivent être définis ensemble.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('ADMIN_EMAIL est invalide.');
+    if (username.length < 3 || username.length > 80) throw new Error('ADMIN_USERNAME doit contenir entre 3 et 80 caractères.');
+    if (password.length < 16) throw new Error('ADMIN_PASSWORD doit contenir au moins 16 caractères.');
+    const existing = db.unwrap(await db.sb().from('owners').select('id,username').limit(1));
+    if (existing.length) {
+      console.log(`[OWNER] Propriétaire déjà présent (${existing[0].username}) : création automatique ignorée.`);
+      return;
+    }
+    const created = db.unwrap(await db.sb().from('owners').insert({ username, email, password_hash: await bcrypt.hash(password, 12) }).select('id').single());
+    await db.sb().from('security_logs').insert({ owner_id: created.id, event_type: 'owner_bootstrap', status: 'success', ip: 'bootstrap', user_agent: 'server startup' });
+    console.log(`[OWNER] Compte propriétaire créé au démarrage : ${username}`);
+  } catch (err) {
+    console.error(`[OWNER] Création automatique ignorée : ${err.message}`);
+  }
+}
+
 if (require.main === module) {
   cleanup();
   setInterval(cleanup, 60 * 60 * 1000).unref();
-  app.listen(PORT, () => console.log(`NOUH-TECH SERVICE — http://localhost:${PORT}`));
+  ensureOwnerOnStartup().finally(() => {
+    app.listen(PORT, () => console.log(`NOUH-TECH SERVICE — http://localhost:${PORT}`));
+  });
 }
 
 module.exports = app;

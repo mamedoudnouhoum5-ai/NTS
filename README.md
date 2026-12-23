@@ -45,7 +45,7 @@ Lancer le site : `npm start` puis ouvrir `http://localhost:3000`.
 1. Envoyer le code sur un dépôt GitHub **privé** (`.env` est ignoré par Git).
 2. Sur Render : *New → Blueprint* (le fichier `render.yaml` est fourni) ou *Web Service* : build `npm install`, start `npm start`.
 3. Dans Render, renseigner les variables d'environnement : `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_ORIGIN` (l'adresse https du site), `SESSION_PEPPER` et `CSRF_PEPPER` (32 caractères aléatoires chacun), `COOKIE_SECURE=true`, `TRUST_PROXY=true`.
-4. Créer le propriétaire avec le *Shell* de Render (même commande `npm run owner:create`).
+4. Créer le propriétaire : le Shell de Render est payant, donc sur le plan gratuit ajouter aussi `ADMIN_USERNAME`, `ADMIN_EMAIL` et `ADMIN_PASSWORD` (16 caractères minimum) dans **Settings → Environment** du service. Au démarrage suivant, le serveur crée le compte une seule fois. Si un propriétaire existe déjà, rien n'est modifié. En local ou sur un plan payant, `npm run owner:create` reste possible.
 
 ## Application mobile
 
