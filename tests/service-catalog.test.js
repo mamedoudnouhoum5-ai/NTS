@@ -74,6 +74,7 @@ test('catalogue services : pages publiques et formulaire consomment la liste act
   assert.match(adminHtml, /id="service-stats-body"/);
   assert.match(adminHtml, /Services les plus consultés/);
   assert.match(admin, /api\/admin\/services\/stats/);
+  assert.match(admin, /if \(!serviceItems\.length\)\s*\{[\s\S]*await loadServices\(\)/);
 });
 
 test('la validation accepte les prestations actives ajoutées et rejette celles retirées', () => {

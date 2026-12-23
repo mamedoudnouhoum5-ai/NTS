@@ -600,13 +600,16 @@
     $('#service-search')?.addEventListener('input', renderServiceCards);
     $('#service-category-filter')?.addEventListener('change', renderServiceCards);
     $('#service-sort')?.addEventListener('change', renderServiceCards);
-    $('#service-show-all')?.addEventListener('click', () => {
+    $('#service-show-all')?.addEventListener('click', async () => {
       const search = $('#service-search');
       const category = $('#service-category-filter');
       const sort = $('#service-sort');
       if (search) search.value = '';
       if (category) category.value = 'all';
       if (sort) sort.value = 'position';
+      if (!serviceItems.length) {
+        try { await loadServices(); } catch (error) { flash('#services-alert', error.message); return; }
+      }
       renderServiceCards();
     });
     $('#service-edit-image-file')?.addEventListener('change', async (event) => {
