@@ -1,0 +1,113 @@
+name: Générer la clé de signature Android (téléphone uniquement)
+
+# Génère UNE SEULE FOIS la clé de signature Android de l'App NOUH-TECH.
+# La clé n'est jamais publiée en clair : elle est chiffrée avec le secret
+# SIGNING_BACKUP_PASSPHRASE (à créer dans GitHub AVANT de lancer ce workflow)
+# puis déposée dans le dépôt, dans le dossier signing/. L'utilisateur garde
+# cette phrase secrète précieusement : sans elle, la clé déposée est illisible
+# et il faudra recommencer avec une nouvelle clé (l'App publiée ne pourra
+# alors plus être mise à jour avec l'ancienne signature).
+#
+# Lancement : onglet Actions → ce workflow → « Run workflow » → Run.
+# Relancer ce workflow ne régénère rien si signing/release.keystore.enc
+# existe déjà dans le dépôt : il s'arrête avec un message clair.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-signing-key
+  cancel-in-progress: false
+
+jobs:
+  generate-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Vérifier qu'aucune clé n'existe déjà dans le dépôt
+        run: |
+          if [ -f signing/release.keystore.enc ]; then
+            echo "::error::signing/release.keystore.enc existe déjà : la clé de signature a déjà été générée. Pour la remplacer, supprimez ce fichier du dépôt puis relancez ce workflow."
+            exit 1
+          fi
+
+      - name: Vérifier la phrase secrète de sauvegarde
+        env:
+          SIGNING_BACKUP_PASSPHRASE: ${{ secrets.SIGNING_BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SIGNING_BACKUP_PASSPHRASE" ]; then
+            echo "::error::Secret SIGNING_BACKUP_PASSPHRASE manquant. Créez-le d'abord dans Settings → Secrets and variables → Actions, puis relancez ce workflow."
+            exit 1
+          fi
+          if [ "${#SIGNING_BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::SIGNING_BACKUP_PASSPHRASE fait moins de 16 caractères. Choisissez une phrase plus longue (16 caractères minimum), puis relancez."
+            exit 1
+          fi
+          echo "Phrase secrète présente et assez longue."
+
+      - name: Installer Java 21 (keytool)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Générer le keystore (alias nouhtech, validité 100 ans)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_PASSWORD requis (16 caractères minimum chacun). Créez-les dans Settings → Secrets and variables → Actions, puis relancez."
+            exit 1
+          fi
+          if [ "${#ANDROID_KEYSTORE_PASSWORD}" -lt 16 ] || [ "${#ANDROID_KEY_PASSWORD}" -lt 16 ]; then
+            echo "::error::Les mots de passe de signature doivent faire au moins 16 caractères."
+            exit 1
+          fi
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias nouhtech \
+            -keyalg RSA -keysize 2048 \
+            -validity 36500 \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -keypass "$ANDROID_KEY_PASSWORD" \
+            -dname "CN=NOUH-TECH, O=NOUH-TECH SERVICE, C=FR"
+          ls -l release.keystore
+
+      - name: Chiffrer le keystore avec la phrase de sauvegarde
+        env:
+          SIGNING_BACKUP_PASSPHRASE: ${{ secrets.SIGNING_BACKUP_PASSPHRASE }}
+        run: |
+          mkdir -p signing
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -in release.keystore -out signing/release.keystore.enc \
+            -pass env:SIGNING_BACKUP_PASSPHRASE
+          rm -f release.keystore
+          ls -l signing/
+          head -c 16 signing/release.keystore.enc | od -c | head -n 2
+
+      - name: Produire la valeur base64 du secret de signature
+        run: |
+          # Le fichier chiffré est déposé tel quel dans le dépôt ; le build
+          # Android le déchiffrera automatiquement. Ce résumé sert de contrôle.
+          sha256sum signing/release.keystore.enc > signing/release.keystore.enc.sha256
+          cat signing/release.keystore.enc.sha256
+
+      - name: Déposer la clé chiffrée dans le dépôt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signing/release.keystore.enc signing/release.keystore.enc.sha256
+          git commit -m "Ajoute la clé de signature Android chiffrée (génération unique)"
+          git push
+
+      - name: Résumé
+        run: |
+          echo "Clé de signature générée et chiffrée dans signing/release.keystore.enc."
+          echo "Gardez précieusement : SIGNING_BACKUP_PASSPHRASE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD."
+          echo "Le build Android déchiffrera cette clé automatiquement à chaque génération d'APK signé."

@@ -49,7 +49,18 @@ jobs:
 
       - name: Préparer la signature de release
         run: |
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+          if [ -f signing/release.keystore.enc ] && [ -n "$SIGNING_BACKUP_PASSPHRASE" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in signing/release.keystore.enc -out android/release.keystore \
+              -pass env:SIGNING_BACKUP_PASSPHRASE
+            {
+              echo "storeFile=../release.keystore"
+              echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+              echo "keyAlias=nouhtech"
+              echo "keyPassword=$ANDROID_KEY_PASSWORD"
+            } > android/keystore.properties
+            echo "Signature release déchiffrée depuis signing/release.keystore.enc."
+          elif [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/release.keystore
             {
               echo "storeFile=../release.keystore"
@@ -62,6 +73,7 @@ jobs:
             echo "Aucun secret de signature : build de test (debug) uniquement."
           fi
         env:
+          SIGNING_BACKUP_PASSPHRASE: ${{ secrets.SIGNING_BACKUP_PASSPHRASE }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}

@@ -58,14 +58,29 @@ Publication de l'App d'abord, site vitrine ensuite : mettre le serveur en ligne 
 L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK directement sur le serveur en ligne (`server.url` → page Services), sans embarquer le site vitrine. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
 
 1. Mettre le serveur en ligne sur Render ; vérifier que l'adresse du service correspond à `server.url` dans `capacitor.config.json` (adapter si Render donne une autre URL).
-2. Générer la clé de signature **une seule fois** et la garder précieusement (perdue = impossible de mettre à jour l'App) :
+2. Générer la clé de signature **une seule fois** et la garder précieusement (perdue = impossible de mettre à jour l'App). Deux méthodes :
+
+   **Méthode téléphone uniquement (recommandée sans ordinateur)** : la clé est générée par GitHub Actions, chiffrée avec votre phrase secrète, puis déposée dans le dépôt (`signing/release.keystore.enc`) ; le build la déchiffre automatiquement à chaque APK signé.
+
+   a. Dans GitHub (**Settings → Secrets and variables → Actions → New repository secret**), créer trois secrets — tapez-les uniquement dans GitHub, jamais dans une conversation :
+
+   | Secret | Valeur |
+   |---|---|
+   | `SIGNING_BACKUP_PASSPHRASE` | une phrase de sauvegarde de 16 caractères ou plus, à conserver précieusement : elle déchiffre la clé déposée dans le dépôt |
+   | `ANDROID_KEYSTORE_PASSWORD` | mot de passe du fichier de clé, 16 caractères ou plus |
+   | `ANDROID_KEY_PASSWORD` | mot de passe de la clé, 16 caractères ou plus |
+
+   b. Onglet **Actions** → workflow **« Générer la clé de signature Android (téléphone uniquement) »** → **Run workflow**. Le workflow refuse de régénérer si la clé existe déjà.
+   c. Ensuite, le workflow **Build Android** produit l'APK de release signé (artefact `nouh-tech-android`).
+
+   **Méthode ordinateur (keytool en local)** :
 
    ```bash
    keytool -genkeypair -v -keystore android/release.keystore -alias nouhtech -keyalg RSA -keysize 2048 -validity 10000
    base64 -w 0 android/release.keystore   # à coller dans le secret GitHub ci-dessous
    ```
 
-3. Dans GitHub (**Settings → Secrets and variables → Actions**), créer les secrets : `ANDROID_KEYSTORE_BASE64` (le contenu base64 ci-dessus), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`nouhtech`), `ANDROID_KEY_PASSWORD`. Ne jamais committer le fichier `.keystore` (il est dans `.gitignore`).
+3. Méthode ordinateur uniquement : dans GitHub (**Settings → Secrets and variables → Actions**), créer les secrets `ANDROID_KEYSTORE_BASE64` (le contenu base64 ci-dessus), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`nouhtech`), `ANDROID_KEY_PASSWORD`. Ne jamais committer le fichier `.keystore` (il est dans `.gitignore`).
 4. Le workflow `.github/workflows/build-android.yml` construit automatiquement un **APK de release signé** à chaque push sur `main` ou sur la branche de travail Manus : onglet **Actions** du dépôt → exécution « Build Android » → artefact `nouh-tech-android` téléchargeable. Sans secrets de signature, il produit un APK de test (debug) à ne pas distribuer.
 5. Distribuer l'APK aux clients (téléchargement direct) ou le publier plus tard sur le Play Store.
 
