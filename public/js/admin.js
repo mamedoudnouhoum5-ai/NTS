@@ -527,6 +527,33 @@
     }
   }
 
+  async function loadServiceStats() {
+    const body = $('#service-stats-body');
+    const total = $('#service-stats-total');
+    if (!body) return;
+    body.replaceChildren();
+    body.appendChild(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="5">Chargement des statistiques…</td>' }));
+    try {
+      const data = await window.NT.api('/api/admin/services/stats');
+      const rows = Array.isArray(data.services) ? data.services : [];
+      if (total) total.textContent = `${numberFormat(data.totalViews)} consultation(s)`;
+      body.replaceChildren();
+      if (!rows.length) {
+        body.appendChild(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="5">Aucune consultation enregistrée pour le moment.</td>' }));
+        return;
+      }
+      rows.forEach((item, index) => {
+        const row = document.createElement('tr');
+        cell(row, index + 1); cell(row, item.title); cell(row, item.categoryLabel);
+        cell(row, item.active ? 'Publié' : 'Masqué'); cell(row, numberFormat(item.views));
+        body.appendChild(row);
+      });
+    } catch (error) {
+      body.replaceChildren(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="5">Statistiques momentanément indisponibles.</td>' }));
+      if (total) total.textContent = 'Indisponible';
+    }
+  }
+
   function initServiceForm() {
     const form = $('#service-form'); if (!form) return;
     form.addEventListener('submit', async (event) => {
@@ -657,7 +684,7 @@
       if (panel) panel.hidden = false;
       if (tab.dataset.target === 'dashboard') refreshDashboard();
       if (tab.dataset.target === 'gallery-panel') loadGallery().catch((error) => show(error.message));
-      if (tab.dataset.target === 'services-panel') loadServices().catch((error) => flash('#services-alert', error.message));
+      if (tab.dataset.target === 'services-panel') { loadServices().catch((error) => flash('#services-alert', error.message)); loadServiceStats(); }
       if (tab.dataset.target === 'comments-panel') loadComments().catch((error) => show(error.message));
     }));
   }
@@ -672,6 +699,7 @@
     $('#request-search').addEventListener('input', () => loadRequests().catch((error) => show(error.message)));
     $('#chart-period')?.addEventListener('change', loadCharts);
     $('#charts-refresh')?.addEventListener('click', refreshDashboard);
+    $('#service-stats-refresh')?.addEventListener('click', loadServiceStats);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && !$('#dashboard')?.hidden) refreshDashboard();
     });

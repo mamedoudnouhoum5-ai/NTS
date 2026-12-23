@@ -3,7 +3,19 @@
 
   const categoryFor = (service) => service.category === 'tv' ? 'tv' : 'digital';
 
+  function recordView(service) {
+    try {
+      const key = `nts-service-viewed-${service.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch (_) {}
+    fetch(`/api/services/${encodeURIComponent(service.id)}/view`, {
+      method: 'POST', headers: { Accept: 'application/json' }, credentials: 'same-origin', keepalive: true
+    }).catch(() => {});
+  }
+
   function serviceCard(service, index) {
+    recordView(service);
     const card = document.createElement('article');
     card.className = `service-card bento-card${index === 0 ? ' bento-card--featured' : ''}`;
     card.dataset.category = categoryFor(service);

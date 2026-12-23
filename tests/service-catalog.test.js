@@ -17,12 +17,17 @@ const requestPayload = (service) => ({
 test('catalogue services : migration idempotente, données initiales et sécurité RLS', () => {
   const sql = read('supabase/migrations/20261223163500_service_catalog.sql');
   const comments = read('supabase/migrations/20261223170400_service_comments.sql');
+  const views = read('supabase/migrations/20261223182300_service_view_events.sql');
   assert.match(sql, /create table if not exists public\.service_catalog/);
   assert.match(sql, /alter table public\.service_catalog enable row level security/);
   assert.match(sql, /revoke all on public\.service_catalog from anon, authenticated/);
   assert.match(sql, /on conflict \(slug\) do nothing/);
   assert.equal((sql.match(/^  \('/gm) || []).length, 13, 'les 13 services existants doivent être préremplis');
   assert.match(comments, /add column if not exists comment text not null default ''/);
+  assert.match(views, /create table if not exists public\.service_view_events/);
+  assert.match(views, /service_id bigint not null references public\.service_catalog\(id\) on delete cascade/);
+  assert.match(views, /alter table public\.service_view_events enable row level security/);
+  assert.match(views, /revoke all on public\.service_view_events from anon, authenticated/);
 });
 
 test('catalogue services : API publique en lecture seule et mutations réservées au propriétaire', () => {
@@ -41,6 +46,10 @@ test('catalogue services : API publique en lecture seule et mutations réservée
   assert.match(adminRoute, /Le nom du service doit contenir/);
   assert.match(adminRoute, /comment: row\.comment \|\| ''/);
   assert.match(adminRoute, /Les demandes déjà enregistrées conservent le libellé/);
+  assert.match(publicRoute, /router\.post\('\/:id\/view'/);
+  assert.match(publicRoute, /viewLimiter/);
+  assert.match(adminRoute, /router\.get\('\/services\/stats'/);
+  assert.match(adminRoute, /service_view_events/);
 });
 
 test('catalogue services : pages publiques et formulaire consomment la liste active', () => {
@@ -61,6 +70,10 @@ test('catalogue services : pages publiques et formulaire consomment la liste act
   assert.match(admin, /card\.addEventListener\('click', \(\) => showServiceEditor\(item\)\)/);
   assert.match(admin, /comment: editor\.elements\.comment\.value/);
   assert.match(client, /comment\.textContent = service\.comment/);
+  assert.match(client, /api\/services\/\$\{encodeURIComponent\(service\.id\)\}\/view/);
+  assert.match(adminHtml, /id="service-stats-body"/);
+  assert.match(adminHtml, /Services les plus consultés/);
+  assert.match(admin, /api\/admin\/services\/stats/);
 });
 
 test('la validation accepte les prestations actives ajoutées et rejette celles retirées', () => {

@@ -1,9 +1,19 @@
 'use strict';
 
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const { sb, unwrap } = require('../db');
+const { createRateLimitStore } = require('../utils/rate-limit-store');
 
 const router = express.Router();
+const viewLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 180,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  store: createRateLimitStore(15 * 60 * 1000, 'service-view'),
+  message: { error: 'Trop de consultations. Réessayez plus tard.' }
+});
 const CATEGORY_LABELS = {
   tv: 'TV & paraboles',
   informatique: 'Informatique & réseau',
@@ -27,6 +37,15 @@ router.get('/', async (_req, res) => {
     imageUrl: row.image_path ? `/media/gallery/${row.image_path}` : row.image_url,
     position: row.position
   })));
+});
+
+router.post('/:id/view', viewLimiter, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Service invalide.' });
+  const service = unwrap(await sb().from('service_catalog').select('id').eq('id', id).eq('active', true).maybeSingle());
+  if (!service) return res.status(404).json({ error: 'Service introuvable.' });
+  unwrap(await sb().from('service_view_events').insert({ service_id: id }));
+  res.status(204).end();
 });
 
 module.exports = router;

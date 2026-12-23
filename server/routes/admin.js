@@ -231,6 +231,25 @@ router.get('/services', async (_req, res) => {
   res.json(rows.map(serviceView));
 });
 
+router.get('/services/stats', async (_req, res) => {
+  const [services, events] = await Promise.all([
+    sb().from('service_catalog').select('id,slug,category,title,position,active').order('position').order('id').limit(500),
+    sb().from('service_view_events').select('service_id,viewed_at').order('viewed_at', { ascending: false }).limit(10000)
+  ]);
+  const serviceRows = unwrap(services);
+  const eventRows = unwrap(events);
+  const totals = new Map();
+  eventRows.forEach((event) => totals.set(Number(event.service_id), (totals.get(Number(event.service_id)) || 0) + 1));
+  const stats = serviceRows.map((service) => ({
+    id: service.id, slug: service.slug, category: service.category,
+    categoryLabel: SERVICE_CATEGORY_LABELS[service.category] || SERVICE_CATEGORY_LABELS.autre,
+    title: service.title, active: service.active, position: service.position,
+    views: totals.get(Number(service.id)) || 0
+  })).sort((a, b) => b.views - a.views || a.position - b.position || a.id - b.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ updatedAt: new Date().toISOString(), totalViews: eventRows.length, services: stats });
+});
+
 function readServiceFields(body, partial = false) {
   const patch = {};
   if (!partial || body.title !== undefined) {
