@@ -39,7 +39,7 @@
   }
 
   async function loadServices() {
-    const response = await fetch('/api/services', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const response = await fetch('/api/services', { cache: 'no-store', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (!response.ok) throw new Error('Catalogue indisponible');
     const services = await response.json();
     if (!Array.isArray(services) || !services.length) return;

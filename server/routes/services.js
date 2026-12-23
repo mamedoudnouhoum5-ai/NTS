@@ -15,7 +15,7 @@ router.get('/', async (_req, res) => {
   const rows = unwrap(await sb().from('service_catalog')
     .select('id,slug,category,title,description,comment,image_path,image_url,position')
     .eq('active', true).order('position', { ascending: true }).order('id', { ascending: true }).limit(200));
-  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=3600');
+  res.set('Cache-Control', 'no-store, max-age=0');
   res.json(rows.map((row) => ({
     id: row.id,
     slug: row.slug,
