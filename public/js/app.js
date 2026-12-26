@@ -24,7 +24,11 @@
     }
     let data = null;
     try { data = await response.json(); } catch (_) {}
-    if (!response.ok) throw new Error(data?.error || data?.message || 'Une erreur est survenue.');
+    if (!response.ok) {
+      const error = new Error(data?.error || data?.message || 'Une erreur est survenue.');
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
 
@@ -62,6 +66,33 @@
   }
 
   window.NT = Object.freeze({ api, getCsrf, popup });
+
+  window.NTSOfflineRequestsReady = new Promise((resolve, reject) => {
+    if (window.NTSOfflineRequests) { resolve(window.NTSOfflineRequests); return; }
+    const script = document.createElement('script');
+    script.src = '/js/offline-requests.js';
+    script.onload = () => resolve(window.NTSOfflineRequests);
+    script.onerror = () => reject(new Error('Le stockage des demandes hors-ligne n’a pas pu être chargé.'));
+    document.head.appendChild(script);
+  }).then((storage) => {
+    const send = (payload, submissionId) => api('/api/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, submissionId })
+    });
+    const syncQueued = async () => {
+      if (!navigator.onLine) return;
+      try {
+        const result = await storage.flushPending(send);
+        if (result.completed.length) window.dispatchEvent(new CustomEvent('nts:requests-synced', { detail: result }));
+      } catch (error) {
+        if (!error.syncPending) console.error('[OFFLINE REQUESTS]', error.message);
+      }
+    };
+    window.addEventListener('online', syncQueued);
+    if (navigator.onLine) syncQueued();
+    return storage;
+  });
 
   const iconPaths = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',

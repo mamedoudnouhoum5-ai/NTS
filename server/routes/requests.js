@@ -21,6 +21,7 @@ const limiter = (prefix, limit, message) => rateLimit({
 const createLimiter = limiter('public-request', 10, 'Trop de demandes depuis cette adresse. Réessayez plus tard.');
 const lookupLimiter = limiter('client-lookup', 20, 'Trop de recherches. Réessayez plus tard.');
 const trackLimiter = limiter('request-track', 30, 'Trop de consultations. Réessayez plus tard.');
+const SUBMISSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function deviceCookieOptions() {
   return { httpOnly: true, secure: process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === 'true', sameSite: 'lax', path: '/', maxAge: DEVICE_TTL_MS };
@@ -55,6 +56,30 @@ async function listForClient(clientId) {
 router.post('/', createLimiter, async (req, res) => {
   const v = validateRequest(req.body, new Set(), { checkActiveService: false });
   if (v.error) return res.status(400).json({ error: v.error });
+  const submissionId = req.body.submissionId;
+  if (submissionId !== undefined && (typeof submissionId !== 'string' || !SUBMISSION_ID_RE.test(submissionId))) {
+    return res.status(400).json({ error: 'Identifiant de demande invalide.' });
+  }
+  const matchesPayload = (row) => row.service === v.service && row.description === v.description && row.city === v.city &&
+    row.quarter === v.quarter && row.address_details === v.addressDetails && row.phone === v.phone &&
+    row.visitor_name === v.visitorName && row.visitor_email === v.visitorEmail &&
+    row.preferred_date === v.preferredDate && row.preferred_time === v.preferredTime;
+  const replay = async () => {
+    if (!submissionId) return null;
+    const row = unwrap(await sb().from('requests').select('id,client_id,tracking_code,service,description,city,quarter,address_details,phone,visitor_name,visitor_email,preferred_date,preferred_time').eq('submission_id', submissionId).maybeSingle());
+    if (!row) return null;
+    if (!matchesPayload(row)) return res.status(409).json({ error: 'Cet identifiant de demande a déjà été utilisé.' });
+    const client = unwrap(await sb().from('clients').select('client_code').eq('id', row.client_id).single());
+    const deviceClient = await clientFromDevice(req);
+    if (deviceClient?.id !== client.id) {
+      const token = randomToken(32);
+      unwrap(await sb().from('client_devices').insert({ token_hash: hashToken(token), client_id: client.id }));
+      res.cookie(DEVICE_COOKIE, token, deviceCookieOptions());
+    }
+    return res.status(200).json({ message: 'Demande déjà enregistrée.', duplicate: true, trackingCode: row.tracking_code, clientCode: client.client_code, service: row.service });
+  };
+  const existing = await replay();
+  if (existing) return existing;
   const services = unwrap(await sb().from('service_catalog').select('title').eq('active', true).limit(200));
   if (!services.some((service) => service.title === v.service)) return res.status(400).json({ error: 'Informations de demande invalides.' });
 
@@ -76,10 +101,13 @@ router.post('/', createLimiter, async (req, res) => {
     const inserted = await sb().from('requests').insert({
       client_id: client.id, tracking_code: newTrackingCode(), service: v.service, description: v.description,
       city: v.city, quarter: v.quarter, address_details: v.addressDetails, phone: v.phone, visitor_name: v.visitorName, visitor_email: v.visitorEmail,
-      preferred_date: v.preferredDate, preferred_time: v.preferredTime
+      preferred_date: v.preferredDate, preferred_time: v.preferredTime, submission_id: submissionId || null
     }).select('id,tracking_code').single();
     if (!inserted.error) request = inserted.data;
-    else if (inserted.error.code !== '23505') throw new Error(inserted.error.message);
+    else if (inserted.error.code === '23505' && submissionId) {
+      const duplicate = await replay();
+      if (duplicate) return duplicate;
+    } else if (inserted.error.code !== '23505') throw new Error(inserted.error.message);
   }
   if (!request) throw new Error('Impossible de générer une référence de demande.');
 

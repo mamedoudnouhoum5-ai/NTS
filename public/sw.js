@@ -7,17 +7,14 @@
 // cache après une première visite, puis servies sans réseau.
 //
 // Limites volontaires :
-// - aucune donnée privée ni mutation d'API n'est mise en cache ; seules les
-//   lectures publiques du catalogue et de la galerie sont conservées ;
-// - le panel (/admin) et les envois (POST, formulaires) restent exclus : sans
-//   connexion, une demande ne peut pas
-//   être envoyée, elle n'est jamais mise en file d'attente silencieusement ;
-// - la page de demande et les pages liées à un identifiant client ne sont
-//   pas précachées : hors-ligne, elles affichent le mode invité avec le
-//   message « connexion requise pour envoyer » ;
+// - aucune donnée privée n'est mise en cache par le service worker ; les
+//   demandes en attente sont conservées séparément dans IndexedDB sur l'appareil ;
+// - les envois sont synchronisés dès le retour du réseau, sans réponse API en cache ;
 // - les réponses privées ou d'erreur ne sont jamais mises en cache.
 
-const CACHE = 'nts-guest-v9-service-editor';
+importScripts('/js/offline-requests.js');
+
+const CACHE = 'nts-guest-v10-offline-requests';
 
 // Pages publiques précachées dès l'installation : la page d'ouverture de
 // l'App et l'accueil doivent fonctionner même à la toute première ouverture
@@ -27,12 +24,17 @@ const SHELL = [
   '/offline/offline.css',
   '/services1.html',
   '/services2.html',
+  '/demande.html',
+  '/mes-demandes.html',
   '/index.html',
   '/faq.html',
   '/realisations.html',
   '/galerie.html',
   '/js/services.js',
   '/js/services.js?v=2',
+  '/js/request-form.js',
+  '/js/requests.js',
+  '/js/offline-requests.js',
   '/js/app.js?v=6.3-dark1',
   '/js/gallery.js',
   '/js/v611.js?v=6.2-bento1',
@@ -61,6 +63,8 @@ const GUEST_PAGES = new Set([
   '/a-propos.html',
   '/galerie.html',
   '/contact.html',
+  '/demande.html',
+  '/mes-demandes.html',
   '/mentions-legales.html',
   '/politique-confidentialite.html'
 ]);
@@ -68,8 +72,6 @@ const GUEST_PAGES = new Set([
 // Pages qui exigent le réseau : sans connexion, le mode invité explique
 // qu'elles ne sont pas disponibles, au lieu d'une erreur du navigateur.
 const ONLINE_ONLY_PAGES = new Set([
-  '/demande.html',
-  '/mes-demandes.html',
   '/suivre-ma-demande.html',
   '/merci.html',
   '/admin.html',
@@ -77,6 +79,32 @@ const ONLINE_ONLY_PAGES = new Set([
 ]);
 
 const STATIC_ASSET = /\.(?:css|js|webp|png|jpg|jpeg|svg|woff2)$/i;
+
+async function syncOfflineRequests() {
+  return self.NTSOfflineRequests.flushPending(async (payload, submissionId) => {
+    const csrfResponse = await fetch('/api/csrf', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (!csrfResponse.ok) throw new Error('Impossible de préparer la synchronisation.');
+    const { csrfToken } = await csrfResponse.json();
+    const response = await fetch('/api/requests', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ ...payload, submissionId })
+    });
+    let data = null;
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok) {
+      const error = new Error(data?.error || data?.message || 'Une erreur est survenue.');
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  });
+}
+
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'nts-request-sync') event.waitUntil(syncOfflineRequests());
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

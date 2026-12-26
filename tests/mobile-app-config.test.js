@@ -25,10 +25,21 @@ test('application mobile seule : Capacitor démarre sur le serveur en ligne, pag
   assert.equal(config.server.cleartext, false);
 });
 
-test('APK Android : la nouvelle version peut remplacer la version 1.1 déjà diffusée', () => {
+test('APK Android : la nouvelle version peut remplacer la version 1.2 déjà diffusée', () => {
   const gradle = read('android/app/build.gradle');
-  assert.match(gradle, /versionCode 3/);
-  assert.match(gradle, /versionName "1\.2"/);
+  assert.match(gradle, /versionCode 4/);
+  assert.match(gradle, /versionName "1\.3"/);
+});
+
+test('APK Android : garde son écran bleu natif pendant le démarrage à froid de Render', () => {
+  const activity = read('android/app/src/main/java/com/nouhtech/service/MainActivity.java');
+  const styles = read('android/app/src/main/res/values/styles.xml');
+  assert.match(activity, /SplashScreen\.installSplashScreen\(this\)/);
+  assert.match(activity, /setKeepOnScreenCondition\(\(\) -> !appPageReady\)/);
+  assert.match(activity, /document\.title\.includes\('NOUH-TECH SERVICE'\)/);
+  assert.match(activity, /postDelayed\(\(\) -> appPageReady = true, 75000\)/);
+  assert.match(styles, /windowSplashScreenBackground">#07132e/);
+  assert.match(styles, /windowSplashScreenAnimatedIcon">@mipmap\/ic_launcher/);
 });
 
 test('APK Android : icône adaptative et variantes Web/PWA partagent le logo NTS transparent', () => {
