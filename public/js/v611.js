@@ -389,14 +389,15 @@
   }
 
   function showIntro() {
-    const path = location.pathname;
-    if (!['/', '/index.html'].includes(path)) return;
-    const alreadySeen = safeStorageGet('nt-intro-seen') === '1';
-    if (alreadySeen) return;
+    try {
+      if (sessionStorage.getItem('nt-launch-splash-seen') === '1') return;
+      sessionStorage.setItem('nt-launch-splash-seen', '1');
+    } catch (_) {}
     const layer = document.createElement('div');
     layer.className = 'nt-intro-layer';
-    layer.setAttribute('role', 'dialog');
-    layer.setAttribute('aria-label', 'Présentation de NOUH-TECH SERVICE');
+    layer.setAttribute('role', 'status');
+    layer.setAttribute('aria-live', 'polite');
+    layer.setAttribute('aria-label', 'Chargement de NOUH-TECH SERVICE');
     const emblem = document.createElement('div');
     emblem.className = 'nt-intro-emblem';
     emblem.setAttribute('aria-hidden', 'true');
@@ -412,29 +413,17 @@
     title.textContent = 'NOUH-TECH SERVICE';
     const subtitle = document.createElement('p');
     subtitle.className = 'nt-intro-subtitle';
-    subtitle.textContent = 'Solutions techniques & numériques';
-    const skip = document.createElement('button');
-    skip.type = 'button';
-    skip.className = 'nt-intro-skip';
-    skip.textContent = 'Passer l’introduction';
-    layer.append(emblem, title, subtitle, skip);
+    subtitle.textContent = 'Chargement de votre espace…';
+    layer.append(emblem, title, subtitle);
     document.body.appendChild(layer);
     let completed = false;
     const finish = () => {
       if (completed) return;
       completed = true;
       layer.classList.add('is-leaving');
-      safeStorageSet('nt-intro-seen', '1');
-      persistPreferences({ introSeen: true });
       setTimeout(() => layer.remove(), 700);
     };
-    skip.addEventListener('click', finish);
-    layer.addEventListener('click', (event) => { if (event.target === layer) finish(); });
-    if (window.NTMotion?.playIntro) window.NTMotion.playIntro(layer, finish);
-    else setTimeout(finish, 2500);
-    window.addEventListener('keydown', function onKey(event) {
-      if (event.key === 'Escape' && !completed) { finish(); window.removeEventListener('keydown', onKey); }
-    });
+    window.setTimeout(finish, 1200);
   }
 
   function mountSceneHosts() {
@@ -479,12 +468,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    showIntro();
     installCounterObserver();
     addAccentPicker();
     installKeyboardShortcut();
     await loadPreferences();
     mountSceneHosts();
     await loadMotion();
-    showIntro();
   });
 })();

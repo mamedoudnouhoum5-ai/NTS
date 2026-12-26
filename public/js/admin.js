@@ -413,10 +413,7 @@
     });
   }
 
-  const serviceCategories = [
-    ['tv', 'TV & paraboles'], ['informatique', 'Informatique & réseau'],
-    ['documents', 'Documents & formation'], ['autre', 'Autres services']
-  ];
+  const servicePageCategory = (item) => item.category === 'tv' ? 'tv' : 'digital';
   let selectedService = null;
   let serviceItems = [];
 
@@ -458,23 +455,12 @@
     const host = $('#services-admin-list');
     const count = $('#services-count');
     if (!host) return;
-    const query = ($('#service-search')?.value || '').trim().toLocaleLowerCase('fr-FR');
     const category = $('#service-category-filter')?.value || 'all';
-    const sort = $('#service-sort')?.value || 'position';
-    const visible = serviceItems.filter((item) => {
-      const haystack = [item.title, item.description, item.comment, item.categoryLabel].join(' ').toLocaleLowerCase('fr-FR');
-      return (category === 'all' || item.category === category) && (!query || haystack.includes(query));
-    }).sort((left, right) => {
-      if (sort === 'name-asc' || sort === 'name-desc') {
-        const comparison = String(left.title || '').localeCompare(String(right.title || ''), 'fr', { sensitivity: 'base' });
-        return sort === 'name-desc' ? -comparison : comparison;
-      }
-      return (Number(left.position) || 0) - (Number(right.position) || 0) || Number(left.id) - Number(right.id);
-    });
+    const visible = serviceItems.filter((item) => category === 'all' || servicePageCategory(item) === category);
     host.replaceChildren();
     if (count) count.textContent = String(visible.length);
     if (!visible.length) {
-      host.appendChild(textEl('p', 'form-help', serviceItems.length ? 'Aucun service ne correspond à votre recherche.' : 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
+      host.appendChild(textEl('p', 'form-help', serviceItems.length ? 'Aucun service ne correspond à cette catégorie.' : 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
       return;
     }
     visible.forEach((item) => {
@@ -490,6 +476,7 @@
       const details = textEl('span', 'nt-service-admin-details');
       details.append(
         textEl('strong', 'nt-service-admin-title', item.title),
+        textEl('span', 'nt-service-admin-category', item.categoryLabel || 'Autres services'),
         textEl('span', 'nt-service-admin-description', item.description || 'Aucune description.'),
         textEl('span', `nt-service-admin-state${item.active ? ' is-active' : ''}`, item.active ? 'Publié' : 'Masqué')
       );
@@ -593,25 +580,7 @@
     });
 
     $('#service-edit-cancel')?.addEventListener('click', closeServiceEditor);
-    const existingServices = $('.nt-service-edit-existing');
-    existingServices?.addEventListener('toggle', () => {
-      if (existingServices.open) loadServices().catch((error) => flash('#services-alert', error.message));
-    });
-    $('#service-search')?.addEventListener('input', renderServiceCards);
     $('#service-category-filter')?.addEventListener('change', renderServiceCards);
-    $('#service-sort')?.addEventListener('change', renderServiceCards);
-    $('#service-show-all')?.addEventListener('click', async () => {
-      const search = $('#service-search');
-      const category = $('#service-category-filter');
-      const sort = $('#service-sort');
-      if (search) search.value = '';
-      if (category) category.value = 'all';
-      if (sort) sort.value = 'position';
-      if (!serviceItems.length) {
-        try { await loadServices(); } catch (error) { flash('#services-alert', error.message); return; }
-      }
-      renderServiceCards();
-    });
     $('#service-edit-image-file')?.addEventListener('change', async (event) => {
       const fileInput = event.currentTarget;
       const file = fileInput.files[0]; if (!file || !selectedService) return;

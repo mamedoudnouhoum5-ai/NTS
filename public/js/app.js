@@ -39,7 +39,11 @@
     }
     let data = null;
     try { data = await response.json(); } catch (_) {}
-    if (!response.ok) throw new Error(data?.error || data?.message || 'Une erreur est survenue.');
+    if (!response.ok) {
+      const error = new Error(data?.error || data?.message || 'Une erreur est survenue.');
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
 
@@ -78,6 +82,33 @@
 
   window.NT = Object.freeze({ api, getCsrf, popup });
 
+  window.NTSOfflineRequestsReady = new Promise((resolve, reject) => {
+    if (window.NTSOfflineRequests) { resolve(window.NTSOfflineRequests); return; }
+    const script = document.createElement('script');
+    script.src = '/js/offline-requests.js';
+    script.onload = () => resolve(window.NTSOfflineRequests);
+    script.onerror = () => reject(new Error('Le stockage des demandes hors-ligne n’a pas pu être chargé.'));
+    document.head.appendChild(script);
+  }).then((storage) => {
+    const send = (payload, submissionId) => api('/api/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, submissionId })
+    });
+    const syncQueued = async () => {
+      if (!navigator.onLine) return;
+      try {
+        const result = await storage.flushPending(send);
+        if (result.completed.length) window.dispatchEvent(new CustomEvent('nts:requests-synced', { detail: result }));
+      } catch (error) {
+        if (!error.syncPending) console.error('[OFFLINE REQUESTS]', error.message);
+      }
+    };
+    window.addEventListener('online', syncQueued);
+    if (navigator.onLine) syncQueued();
+    return storage;
+  });
+
   const iconPaths = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     services: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h8"/>',
@@ -95,6 +126,7 @@
     shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
     logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4.4m-6.8 7 6.8 4.4"/>',
     close: '<path d="m18 6-12 12M6 6l12 12"/>',
     sparkle: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
   };
@@ -204,6 +236,34 @@
       label.textContent = item.label;
       link.appendChild(label);
       moreGrid.appendChild(link);
+    });
+    const shareButton = document.createElement('button');
+    shareButton.type = 'button';
+    shareButton.className = 'nt-more-link nt-share-app';
+    shareButton.append(icon('share'), Object.assign(document.createElement('span'), { textContent: 'Partager l’application' }));
+    moreGrid.appendChild(shareButton);
+    shareButton.addEventListener('click', async () => {
+      const url = new URL('/services1.html', location.origin).href;
+      const title = 'NOUH-TECH SERVICE';
+      const text = 'Découvrez l’application NOUH-TECH SERVICE et ses prestations.';
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+      const message = `${text} ${url}`;
+      window.NT?.popup({
+        title: 'Partager l’application',
+        message: 'Choisissez comment envoyer le lien de l’application.',
+        actions: [
+          { label: 'WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(message)}`, primary: true },
+          { label: 'Telegram', href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}` },
+          { label: 'E-mail', href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}` }
+        ]
+      });
     });
     const closeMore = () => {
       layer.hidden = true;

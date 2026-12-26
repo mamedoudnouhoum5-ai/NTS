@@ -40,10 +40,40 @@ test('mode invité : la page hors-ligne explique la consultation libre et la con
   assert.match(offline, /nt-guest-note/);
 });
 
-test('mode invité : le formulaire de demande est bloqué hors-ligne, sans envoi silencieux', () => {
+test('demandes hors-ligne : formulaire et historique sont disponibles depuis le cache de l’App', () => {
+  const sw = read('public/sw.js');
   const form = read('public/js/request-form.js');
-  assert.match(form, /navigator\.onLine/);
-  assert.match(form, /hors-ligne \(mode invité\)/);
+  const requests = read('public/js/requests.js');
+  assert.match(sw, /'\/demande\.html'/);
+  assert.match(sw, /'\/mes-demandes\.html'/);
+  assert.match(sw, /nts-request-sync/);
+  assert.match(form, /NTSOfflineRequests\.enqueue/);
+  assert.match(form, /sera transmise dès le retour de la connexion/);
+  assert.match(form, /request-progress/);
+  assert.match(form, /informations obligatoires renseignées/);
+  assert.match(form, /Enregistrement…/);
+  assert.match(requests, /storage\.readMine/);
+  assert.match(requests, /storage\.listPending/);
+  assert.match(requests, /request-card-pending/);
+  assert.match(requests, /request-card-blocked/);
+  assert.match(read('public/js/offline-requests.js'), /indexedDB\.open/);
+  assert.match(read('public/css/style.css'), /#request-form \.btn \{ min-height: 48px; \}/);
+});
+
+test('une demande hors-ligne est synchronisée de façon idempotente', () => {
+  const route = read('server/routes/requests.js');
+  const migration = read('supabase/migrations/20261225225600_offline_request_idempotency.sql');
+  assert.match(route, /submission_id/);
+  assert.match(route, /Cet identifiant de demande a déjà été utilisé/);
+  assert.match(migration, /create unique index if not exists requests_submission_id_unique/);
+});
+
+test('l’écran bleu animé apparaît au démarrage de l’App', () => {
+  const ui = read('public/js/v611.js');
+  const css = read('public/css/style.css');
+  assert.match(ui, /Chargement de votre espace/);
+  assert.match(ui, /window\.setTimeout\(finish, 1200\)/);
+  assert.match(css, /linear-gradient\(145deg,#07132e,#10265b 58%,#07132e\)/);
 });
 
 test('panel Android : la grille administrative passe en une seule colonne sur mobile', () => {
