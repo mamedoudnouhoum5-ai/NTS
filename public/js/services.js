@@ -3,7 +3,19 @@
 
   const categoryFor = (service) => service.category === 'tv' ? 'tv' : 'digital';
 
+  function recordView(service) {
+    try {
+      const key = `nts-service-viewed-${service.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch (_) {}
+    fetch(`/api/services/${encodeURIComponent(service.id)}/view`, {
+      method: 'POST', headers: { Accept: 'application/json' }, credentials: 'same-origin', keepalive: true
+    }).catch(() => {});
+  }
+
   function serviceCard(service, index) {
+    recordView(service);
     const card = document.createElement('article');
     card.className = `service-card bento-card${index === 0 ? ' bento-card--featured' : ''}`;
     card.dataset.category = categoryFor(service);
@@ -39,10 +51,10 @@
   }
 
   async function loadServices() {
-    const response = await fetch('/api/services', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const response = await fetch('/api/services', { cache: 'no-store', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
     if (!response.ok) throw new Error('Catalogue indisponible');
     const services = await response.json();
-    if (!Array.isArray(services) || !services.length) return;
+    if (!Array.isArray(services)) throw new Error('Catalogue invalide');
 
     document.querySelectorAll('[data-service-catalog]').forEach((catalog) => {
       const group = catalog.dataset.serviceCatalog;
@@ -53,7 +65,7 @@
 
     const select = document.getElementById('request-service');
     if (!select) return;
-    const requestedTitle = new URLSearchParams(location.search).get('service') || select.value;
+    const requestedTitle = services.length ? new URLSearchParams(location.search).get('service') || select.value : '';
     select.replaceChildren();
     const placeholder = document.createElement('option');
     placeholder.value = '';

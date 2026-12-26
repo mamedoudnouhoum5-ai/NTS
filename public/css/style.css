@@ -2287,6 +2287,24 @@ body.nt-document-page footer { width: 100%; }
 .nt-command-hint { margin: 12px 0 0; }
 .nt-command-empty { padding: 12px; }
 
+#nt-boot-splash {
+  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+  overflow: hidden; background: radial-gradient(circle at 50% 45%,#183b8f,#07132e 68%); opacity: 1; transition: opacity .22s ease;
+}
+#nt-boot-splash img { width: clamp(112px, 30vw, 190px); height: auto; object-fit: contain; }
+#nt-boot-splash::after {
+  position: absolute; top: calc(50% + 112px); width: 22px; height: 22px; content: "";
+  border: 2px solid rgba(220,231,255,.35); border-top-color: #ffffff; border-radius: 50%;
+  animation: nt-boot-spin .8s linear infinite;
+}
+#nt-boot-splash.is-ready { opacity: 0; pointer-events: none; }
+@keyframes nt-boot-spin { to { transform: rotate(360deg); } }
+.nt-service-actions { display: grid; gap: 18px; margin-top: 18px; }
+.nt-service-action-card { overflow: hidden; }
+.nt-service-action-card > .nt-service-add-summary { padding: 6px 0; }
+.nt-service-existing-content { padding-top: 2px; }
+.nt-service-edit-existing[open] > .nt-service-add-summary { margin-bottom: 14px; }
+
 .nt-intro-layer {
   position: fixed;
   z-index: 2000;
@@ -3024,6 +3042,10 @@ body.nt-v61-page .navbar { display: none !important; }
 
 
 /* Catalogue de services dans le panneau propriétaire. */
+.nt-service-filters { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(190px, .8fr); gap: 12px; margin: 18px 0; }
+.nt-service-filters .form-group { margin: 0; }
+.nt-service-show-all { align-self: end; min-height: 44px; white-space: nowrap; }
+@media (max-width: 640px) { .nt-service-filters { grid-template-columns: 1fr; } .nt-service-show-all { width: 100%; } }
 .nt-service-admin-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 18px 0; min-width: 0; }
 .nt-service-admin-card { display: grid; gap: 10px; min-width: 0; max-width: 100%; padding: 14px; overflow-wrap: anywhere; }
 .nt-service-admin-card > * { min-width: 0; max-width: 100%; }

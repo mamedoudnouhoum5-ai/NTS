@@ -42,6 +42,16 @@ test('APK Android : garde son écran bleu natif pendant le démarrage à froid d
   assert.match(styles, /windowSplashScreenAnimatedIcon">@mipmap\/ic_launcher/);
 });
 
+test('chargement web : fond bleu, logo NTS et indicateur animé remplacent l’écran technique Render', () => {
+  const app = read('public/js/app.js');
+  const css = read('public/css/style.css');
+  assert.match(app, /id = 'nt-boot-splash'/);
+  assert.match(app, /src="\/logo\.webp"/);
+  assert.match(css, /#nt-boot-splash::after/);
+  assert.match(css, /@keyframes nt-boot-spin/);
+  assert.match(css, /radial-gradient\(circle at 50% 45%,#183b8f,#07132e 68%\)/);
+});
+
 test('APK Android : icône adaptative et variantes Web/PWA partagent le logo NTS transparent', () => {
   const source = assertPng('public/logo-512.png', 6);
   const adaptive = read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');

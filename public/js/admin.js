@@ -418,6 +418,7 @@
     ['documents', 'Documents & formation'], ['autre', 'Autres services']
   ];
   let selectedService = null;
+  let serviceItems = [];
 
   function showServiceEditor(item, scroll = true) {
     selectedService = item;
@@ -453,13 +454,30 @@
     $$('#services-admin-list .nt-service-admin-card').forEach((card) => card.setAttribute('aria-pressed', 'false'));
   }
 
-  async function loadServices() {
-    const items = await window.NT.api('/api/admin/services');
+  function renderServiceCards() {
     const host = $('#services-admin-list');
+    const count = $('#services-count');
+    if (!host) return;
+    const query = ($('#service-search')?.value || '').trim().toLocaleLowerCase('fr-FR');
+    const category = $('#service-category-filter')?.value || 'all';
+    const sort = $('#service-sort')?.value || 'position';
+    const visible = serviceItems.filter((item) => {
+      const haystack = [item.title, item.description, item.comment, item.categoryLabel].join(' ').toLocaleLowerCase('fr-FR');
+      return (category === 'all' || item.category === category) && (!query || haystack.includes(query));
+    }).sort((left, right) => {
+      if (sort === 'name-asc' || sort === 'name-desc') {
+        const comparison = String(left.title || '').localeCompare(String(right.title || ''), 'fr', { sensitivity: 'base' });
+        return sort === 'name-desc' ? -comparison : comparison;
+      }
+      return (Number(left.position) || 0) - (Number(right.position) || 0) || Number(left.id) - Number(right.id);
+    });
     host.replaceChildren();
-    $('#services-count').textContent = String(items.length);
-    if (!items.length) host.appendChild(textEl('p', 'form-help', 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
-    items.forEach((item) => {
+    if (count) count.textContent = String(visible.length);
+    if (!visible.length) {
+      host.appendChild(textEl('p', 'form-help', serviceItems.length ? 'Aucun service ne correspond à votre recherche.' : 'Aucun service enregistré. Utilisez « Ajouter un service » pour créer la première fiche.'));
+      return;
+    }
+    visible.forEach((item) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'glass-card nt-service-admin-card';
@@ -479,12 +497,61 @@
       card.addEventListener('click', () => showServiceEditor(item));
       host.appendChild(card);
     });
-    if (selectedService) {
-      const fresh = items.find((item) => Number(item.id) === Number(selectedService.id));
-      if (fresh) showServiceEditor(fresh, false);
-      else closeServiceEditor();
+  }
+
+  async function loadServices() {
+    const host = $('#services-admin-list');
+    const count = $('#services-count');
+    if (host) {
+      host.replaceChildren(textEl('p', 'form-help', 'Chargement des services disponibles…'));
+      host.setAttribute('aria-busy', 'true');
     }
-    return items;
+    if (count) count.textContent = '…';
+    try {
+      serviceItems = await window.NT.api('/api/admin/services');
+      if (host) host.removeAttribute('aria-busy');
+      renderServiceCards();
+      if (selectedService) {
+        const fresh = serviceItems.find((item) => Number(item.id) === Number(selectedService.id));
+        if (fresh) showServiceEditor(fresh, false);
+        else closeServiceEditor();
+      }
+      return serviceItems;
+    } catch (error) {
+      if (host) {
+        host.replaceChildren(textEl('p', 'form-help', error.message || 'Impossible de charger les services.'));
+        host.removeAttribute('aria-busy');
+      }
+      if (count) count.textContent = '0';
+      throw error;
+    }
+  }
+
+  async function loadServiceStats() {
+    const body = $('#service-stats-body');
+    const total = $('#service-stats-total');
+    if (!body) return;
+    body.replaceChildren();
+    body.appendChild(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="5">Chargement des statistiques…</td>' }));
+    try {
+      const data = await window.NT.api('/api/admin/services/stats');
+      const rows = Array.isArray(data.services) ? data.services : [];
+      if (total) total.textContent = `${numberFormat(data.totalViews)} consultation(s)`;
+      body.replaceChildren();
+      if (!rows.length) {
+        body.appendChild(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="5">Aucune consultation enregistrée pour le moment.</td>' }));
+        return;
+      }
+      rows.forEach((item, index) => {
+        const row = document.createElement('tr');
+        cell(row, index + 1); cell(row, item.title); cell(row, item.categoryLabel);
+        cell(row, item.active ? 'Publié' : 'Masqué'); cell(row, numberFormat(item.views));
+        body.appendChild(row);
+      });
+    } catch (error) {
+      body.replaceChildren(Object.assign(document.createElement('tr'), { innerHTML: '<td colspan="5">Statistiques momentanément indisponibles.</td>' }));
+      if (total) total.textContent = 'Indisponible';
+    }
   }
 
   function initServiceForm() {
@@ -526,6 +593,25 @@
     });
 
     $('#service-edit-cancel')?.addEventListener('click', closeServiceEditor);
+    const existingServices = $('.nt-service-edit-existing');
+    existingServices?.addEventListener('toggle', () => {
+      if (existingServices.open) loadServices().catch((error) => flash('#services-alert', error.message));
+    });
+    $('#service-search')?.addEventListener('input', renderServiceCards);
+    $('#service-category-filter')?.addEventListener('change', renderServiceCards);
+    $('#service-sort')?.addEventListener('change', renderServiceCards);
+    $('#service-show-all')?.addEventListener('click', async () => {
+      const search = $('#service-search');
+      const category = $('#service-category-filter');
+      const sort = $('#service-sort');
+      if (search) search.value = '';
+      if (category) category.value = 'all';
+      if (sort) sort.value = 'position';
+      if (!serviceItems.length) {
+        try { await loadServices(); } catch (error) { flash('#services-alert', error.message); return; }
+      }
+      renderServiceCards();
+    });
     $('#service-edit-image-file')?.addEventListener('change', async (event) => {
       const fileInput = event.currentTarget;
       const file = fileInput.files[0]; if (!file || !selectedService) return;
@@ -601,7 +687,7 @@
       if (panel) panel.hidden = false;
       if (tab.dataset.target === 'dashboard') refreshDashboard();
       if (tab.dataset.target === 'gallery-panel') loadGallery().catch((error) => show(error.message));
-      if (tab.dataset.target === 'services-panel') loadServices().catch((error) => flash('#services-alert', error.message));
+      if (tab.dataset.target === 'services-panel') { loadServices().catch((error) => flash('#services-alert', error.message)); loadServiceStats(); }
       if (tab.dataset.target === 'comments-panel') loadComments().catch((error) => show(error.message));
     }));
   }
@@ -616,6 +702,7 @@
     $('#request-search').addEventListener('input', () => loadRequests().catch((error) => show(error.message)));
     $('#chart-period')?.addEventListener('change', loadCharts);
     $('#charts-refresh')?.addEventListener('click', refreshDashboard);
+    $('#service-stats-refresh')?.addEventListener('click', loadServiceStats);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && !$('#dashboard')?.hidden) refreshDashboard();
     });

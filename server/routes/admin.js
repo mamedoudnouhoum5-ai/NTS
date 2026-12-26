@@ -231,6 +231,22 @@ router.get('/services', async (_req, res) => {
   res.json(rows.map(serviceView));
 });
 
+router.get('/services/stats', async (_req, res) => {
+  const serviceRows = unwrap(await sb().from('service_catalog').select('id,slug,category,title,position,active').order('position').order('id').limit(500));
+  const stats = await Promise.all(serviceRows.map(async (service) => {
+    const result = await sb().from('service_view_events').select('id', { count: 'exact', head: true }).eq('service_id', service.id);
+    if (result.error) throw new Error(result.error.message);
+    return {
+    id: service.id, slug: service.slug, category: service.category,
+    categoryLabel: SERVICE_CATEGORY_LABELS[service.category] || SERVICE_CATEGORY_LABELS.autre,
+    title: service.title, active: service.active, position: service.position,
+      views: result.count || 0
+    };
+  })).then((rows) => rows.sort((a, b) => b.views - a.views || a.position - b.position || a.id - b.id));
+  res.set('Cache-Control', 'no-store');
+  res.json({ updatedAt: new Date().toISOString(), totalViews: stats.reduce((sum, item) => sum + item.views, 0), services: stats });
+});
+
 function readServiceFields(body, partial = false) {
   const patch = {};
   if (!partial || body.title !== undefined) {
