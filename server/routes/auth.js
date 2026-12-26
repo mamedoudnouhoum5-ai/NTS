@@ -2,6 +2,7 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { sb, unwrap } = require('../db');
 const { createSession, revokeSession, revokeOwnerSessions, setSessionCookie, clearSessionCookie, SESSION_COOKIE } = require('../utils/sessions');
@@ -17,6 +18,15 @@ const loginLimiter = rateLimit({
   store: createRateLimitStore(windowMs, 'owner-login'),
   message: { error: 'Trop de tentatives. Réessayez dans quelques minutes.' }
 });
+const loginIdentifierLimiter = rateLimit({
+  windowMs, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+  store: createRateLimitStore(windowMs, 'owner-login-identifier'),
+  keyGenerator: (req) => crypto.createHmac('sha256', process.env.SESSION_PEPPER || process.env.SUPABASE_SERVICE_ROLE_KEY)
+    .update(clean(req.body?.identifier, 160).toLocaleLowerCase('en-US'))
+    .digest('hex'),
+  skip: (req) => !clean(req.body?.identifier, 160),
+  message: { error: 'Trop de tentatives pour cet identifiant. Réessayez dans quelques minutes.' }
+});
 // Hash factice pour que la durée de réponse ne révèle pas si le compte existe.
 const DUMMY_HASH = bcrypt.hashSync('nts-dummy-password-not-used', 12);
 
@@ -26,7 +36,7 @@ async function findOwner(identifier) {
   return unwrap(await sb().from('owners').select('*').eq('username', identifier).maybeSingle());
 }
 
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginLimiter, loginIdentifierLimiter, async (req, res) => {
   const identifier = clean(req.body.identifier, 160);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
   if (!identifier || !password || password.length > 128) return res.status(400).json({ error: 'Identifiants invalides.' });
