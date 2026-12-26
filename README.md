@@ -56,7 +56,7 @@ Publication de l'App d'abord, site vitrine ensuite : mettre le serveur en ligne 
 
 ### Application mobile seule (APK Android, Capacitor)
 
-L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK sur la page d’accueil du serveur (`server.url` → `/index.html`), sans embarquer le site vitrine. Dans le menu « Plus », « Mise à jour » ouvre le téléchargement du dernier APK signé publié ; Android demande de confirmer son installation. « Partager l’APK » partage ou copie le même lien permanent. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
+L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK sur la page d’accueil du serveur (`server.url` → `/index.html`), sans embarquer le site vitrine. Un écran natif bleu animé masque l’écran de réveil Render jusqu’au chargement du site. Dans le menu « Plus », les actions « Mise à jour » et « Partager l’APK » apparaissent avant la navigation ; la première ouvre le téléchargement du dernier APK signé publié, la seconde partage ou copie le même lien permanent. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
 
 1. Mettre le serveur en ligne sur Render ; vérifier que l'adresse du service correspond à `server.url` dans `capacitor.config.json` (adapter si Render donne une autre URL).
 2. Générer la clé de signature **une seule fois** et la garder précieusement (perdue = impossible de mettre à jour l'App). Deux méthodes :

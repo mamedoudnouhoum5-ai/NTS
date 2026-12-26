@@ -17,7 +17,7 @@
 //   message « connexion requise pour envoyer » ;
 // - les réponses privées ou d'erreur ne sont jamais mises en cache.
 
-const CACHE = 'nts-guest-v9-service-editor';
+const CACHE = 'nts-guest-v10-mobile-startup-menu';
 
 // Pages publiques précachées dès l'installation : la page d'ouverture de
 // l'App et l'accueil doivent fonctionner même à la toute première ouverture

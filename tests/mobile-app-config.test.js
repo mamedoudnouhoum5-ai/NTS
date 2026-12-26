@@ -25,10 +25,10 @@ test('application mobile seule : Capacitor démarre sur l’accueil du serveur e
   assert.equal(config.server.cleartext, false);
 });
 
-test('APK Android : la nouvelle version peut remplacer la version 1.2 déjà diffusée', () => {
+test('APK Android : la nouvelle version peut remplacer la version 1.3 déjà diffusée', () => {
   const gradle = read('android/app/build.gradle');
-  assert.match(gradle, /versionCode 4/);
-  assert.match(gradle, /versionName "1\.3"/);
+  assert.match(gradle, /versionCode 5/);
+  assert.match(gradle, /versionName "1\.4"/);
 });
 
 test('APK Android : icône adaptative et variantes Web/PWA partagent le logo NTS transparent', () => {
@@ -75,6 +75,19 @@ test('application mobile seule : le menu donne accès au téléchargement direct
   assert.match(app, /navigator\.share/);
   assert.match(app, /releases\/latest\/download\/NOUH-TECH\.apk/);
   assert.match(app, /navigator\.clipboard\.writeText\(APP_APK_URL\)/);
+  assert.ok(app.indexOf("makeAppAction('Mise à jour") < app.indexOf('navigation.forEach'));
+  assert.ok(app.indexOf("makeAppAction('Partager") < app.indexOf('navigation.forEach'));
+});
+
+test('APK Android : l’écran bleu natif reste au-dessus de Render jusqu’au chargement du site', () => {
+  const activity = read('android/app/src/main/java/com/nouhtech/service/MainActivity.java');
+  const plugin = read('android/app/src/main/java/com/nouhtech/service/NativeSplashPlugin.java');
+  const app = read('public/js/app.js');
+  assert.match(activity, /registerPlugin\(NativeSplashPlugin\.class\)/);
+  assert.match(activity, /addContentView\(startupSplash/);
+  assert.match(plugin, /@CapacitorPlugin\(name = "NativeSplash"\)/);
+  assert.match(app, /registerPlugin\?\.\('NativeSplash'\)/);
+  assert.match(read('public/css/style.css'), /nt-boot-spin/);
 });
 
 test('application mobile seule : la signature de release reste hors du dépôt', () => {

@@ -8,10 +8,20 @@
   bootSplash.id = 'nt-boot-splash';
   bootSplash.setAttribute('role', 'status');
   bootSplash.setAttribute('aria-label', 'Chargement de NOUH-TECH SERVICE');
-  bootSplash.innerHTML = '<img src="/logo.webp" alt="NOUH-TECH SERVICE">';
+  bootSplash.innerHTML = '<div class="nt-boot-mark"><img src="/logo.webp" alt="NOUH-TECH SERVICE"></div>';
   if (document.body) document.body.prepend(bootSplash);
   else document.addEventListener('DOMContentLoaded', () => document.body?.prepend(bootSplash), { once: true });
   const dismissBootSplash = () => {
+    const capacitor = window.Capacitor;
+    const nativeSplash = capacitor?.Plugins?.NativeSplash
+      || (capacitor?.isNativePlatform?.() && capacitor.registerPlugin?.('NativeSplash'));
+    if (nativeSplash?.hide) {
+      try {
+        Promise.resolve(nativeSplash.hide()).catch((error) => console.error('Impossible de fermer l’écran de démarrage natif.', error));
+      } catch (error) {
+        console.error('Impossible de fermer l’écran de démarrage natif.', error);
+      }
+    }
     bootSplash.classList.add('is-ready');
     window.setTimeout(() => bootSplash.remove(), 260);
   };
@@ -239,6 +249,10 @@
     layer.innerHTML = '<section class="nt-more-panel" role="dialog" aria-modal="true" aria-labelledby="nt-more-title"><header class="nt-more-header"><div><span class="eyebrow">NOUH-TECH SERVICE</span><h2 id="nt-more-title">Toute la navigation</h2></div><button class="nt-more-close" type="button" aria-label="Fermer la navigation"></button></header><nav class="nt-more-grid" aria-label="Toutes les pages"></nav></section>';
     $('.nt-more-close', layer).appendChild(icon('close'));
     const moreGrid = $('.nt-more-grid', layer);
+    moreGrid.append(
+      makeAppAction('Mise à jour de l’application', 'update'),
+      makeAppAction('Partager l’APK', 'share', shareApp)
+    );
     navigation.forEach((item) => {
       const link = document.createElement('a');
       link.href = item.href;
@@ -252,10 +266,6 @@
       link.appendChild(label);
       moreGrid.appendChild(link);
     });
-    moreGrid.append(
-      makeAppAction('Mise à jour de l’application', 'update'),
-      makeAppAction('Partager l’APK', 'share', shareApp)
-    );
     const closeMore = () => {
       layer.hidden = true;
       document.body.classList.remove('nt-menu-open');
