@@ -50,13 +50,13 @@ Lancer le site : `npm start` puis ouvrir `http://localhost:3000`.
 
 ## Application mobile
 
-Le site est une PWA (manifeste, icônes, service worker) configurée en **mode App d'abord** : l'application installée démarre directement sur la page Services TV & Paraboles (`start_url: /services1.html`), sans passer par la page d'accueil vitrine ni par la page des demandes, qui restent accessibles depuis la navigation du site. Les raccourcis de l'icône pointent vers « Nouvelle demande », « Mes demandes », « Suivre une demande » et « Galerie ». Pour changer la page d'ouverture, modifier `"start_url"` et `"id"` dans `public/site.webmanifest` (par exemple `/index.html` pour revenir à l'accueil vitrine).
+Le site est une PWA (manifeste, icônes, service worker) configurée pour démarrer sur la page d’accueil (`start_url: /index.html`). L’identifiant d’installation reste stable dans `public/site.webmanifest`. Les raccourcis de l'icône pointent vers « Nouvelle demande », « Mes demandes », « Suivre une demande » et « Galerie ».
 
 Publication de l'App d'abord, site vitrine ensuite : mettre le serveur en ligne sur Render (voir ci-dessus), ouvrir le site en https sur le téléphone pour installer la PWA, ou générer un APK avec PWABuilder (pwabuilder.com) puis « Android ». Le serveur doit rester en ligne : l'APK n'embarque pas Express ni la base de données, il ouvre le site en mode application. Les pages vitrines restent accessibles mais ne sont pas mises en avant tant que l'App est publiée seule.
 
 ### Application mobile seule (APK Android, Capacitor)
 
-L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK directement sur le serveur en ligne (`server.url` → page Services), sans embarquer le site vitrine. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
+L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK sur la page d’accueil du serveur (`server.url` → `/index.html`), sans embarquer le site vitrine. Le menu « Plus » propose l’accès aux compilations APK pour une mise à jour manuelle ainsi que le partage du lien. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
 
 1. Mettre le serveur en ligne sur Render ; vérifier que l'adresse du service correspond à `server.url` dans `capacitor.config.json` (adapter si Render donne une autre URL).
 2. Générer la clé de signature **une seule fois** et la garder précieusement (perdue = impossible de mettre à jour l'App). Deux méthodes :
@@ -82,7 +82,7 @@ L'application mobile seule est préparée avec **Capacitor** : `capacitor.config
    ```
 
 3. Méthode ordinateur uniquement : dans GitHub (**Settings → Secrets and variables → Actions**), créer les secrets `ANDROID_KEYSTORE_BASE64` (le contenu base64 ci-dessus), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`nouhtech`), `ANDROID_KEY_PASSWORD`. Ne jamais committer le fichier `.keystore` (il est dans `.gitignore`).
-4. Le workflow `.github/workflows/build-android.yml` construit automatiquement un **APK de release signé** à chaque push sur `main` ou sur la branche de travail Manus : onglet **Actions** du dépôt → exécution « Build Android » → artefact `nouh-tech-android` téléchargeable. Sans secrets de signature, il produit un APK de test (debug) à ne pas distribuer.
+4. Le workflow `.github/workflows/build-android.yml` construit un APK à chaque push sur `main` ou sur la branche de travail Manus. Dans le menu « Plus », « Mise à jour » ouvre les compilations de `main` : télécharger l’artefact `nouh-tech-android` de la dernière exécution réussie. Les artefacts restent disponibles 90 jours. Sans secrets de signature, seul un APK de test (debug) est produit ; il ne peut pas remplacer une installation de release.
 5. Distribuer l'APK aux clients (téléchargement direct) ou le publier plus tard sur le Play Store.
 
 Build local (avec le SDK Android installé) : `npm ci && npx cap sync android && cd android && ./gradlew assembleRelease`.

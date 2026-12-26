@@ -17,18 +17,18 @@ function assertPng(relativePath, expectedColorType) {
   return bytes;
 }
 
-test('application mobile seule : Capacitor démarre sur le serveur en ligne, page Services', () => {
+test('application mobile seule : Capacitor démarre sur l’accueil du serveur en ligne', () => {
   const config = JSON.parse(read('capacitor.config.json'));
   assert.equal(config.appId, 'com.nouhtech.service');
   assert.equal(config.appName, 'NOUH-TECH');
-  assert.equal(config.server.url, 'https://nouh-tech-service.onrender.com/services1.html');
+  assert.equal(config.server.url, 'https://nouh-tech-service.onrender.com/index.html');
   assert.equal(config.server.cleartext, false);
 });
 
-test('APK Android : la nouvelle version peut remplacer la version 1.1 déjà diffusée', () => {
+test('APK Android : la nouvelle version peut remplacer la version 1.2 déjà diffusée', () => {
   const gradle = read('android/app/build.gradle');
-  assert.match(gradle, /versionCode 3/);
-  assert.match(gradle, /versionName "1\.2"/);
+  assert.match(gradle, /versionCode 4/);
+  assert.match(gradle, /versionName "1\.3"/);
 });
 
 test('APK Android : icône adaptative et variantes Web/PWA partagent le logo NTS transparent', () => {
@@ -62,6 +62,14 @@ test('application mobile seule : le workflow GitHub Actions construit un APK té
   assert.match(workflow, /assembleRelease/);
   assert.match(workflow, /upload-artifact/);
   assert.match(workflow, /ANDROID_KEYSTORE_BASE64/);
+});
+
+test('application mobile seule : le menu donne accès aux actions manuelles APK', () => {
+  const app = read('public/js/app.js');
+  assert.match(app, /Mise à jour de l’application/);
+  assert.match(app, /Partager l’APK/);
+  assert.match(app, /navigator\.share/);
+  assert.match(app, /actions\/workflows\/build-android\.yml/);
 });
 
 test('application mobile seule : la signature de release reste hors du dépôt', () => {

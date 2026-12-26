@@ -4,7 +4,7 @@
   "short_name": "NOUH-TECH",
   "lang": "fr",
   "description": "NOUH-TECH SERVICE : découvrez nos services TV, paraboles et informatique, déposez une demande et suivez vos interventions.",
-  "start_url": "/services1.html",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

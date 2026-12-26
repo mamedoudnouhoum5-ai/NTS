@@ -3,7 +3,7 @@
   "appName": "NOUH-TECH",
   "webDir": "public",
   "server": {
-    "url": "https://nouh-tech-service.onrender.com/services1.html",
+    "url": "https://nouh-tech-service.onrender.com/index.html",
     "cleartext": false
   },
   "android": {

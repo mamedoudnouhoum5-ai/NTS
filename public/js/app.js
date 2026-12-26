@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const APP_APK_URL = 'https://github.com/mamedoudnouhoum5-ai/NTS/actions/workflows/build-android.yml?query=branch%3Amain';
+
   // Écran de démarrage local : ne jamais afficher la page technique du fournisseur pendant le chargement.
   const bootSplash = document.createElement('div');
   bootSplash.id = 'nt-boot-splash';
@@ -97,6 +99,8 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     close: '<path d="m18 6-12 12M6 6l12 12"/>',
     sparkle: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
+    update: '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4"/>',
   };
 
   function icon(name) {
@@ -169,6 +173,49 @@
     return link;
   }
 
+  function makeAppAction(label, iconName, onClick) {
+    const link = document.createElement('a');
+    link.href = APP_APK_URL;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.className = 'nt-more-link';
+    link.setAttribute('aria-label', label);
+    link.appendChild(icon(iconName));
+    const text = document.createElement('span');
+    text.textContent = label;
+    link.appendChild(text);
+    if (onClick) link.addEventListener('click', onClick);
+    return link;
+  }
+
+  async function shareApp(event) {
+    event.preventDefault();
+    const shareData = {
+      title: 'NOUH-TECH SERVICE',
+      text: 'Téléchargez l’application NOUH-TECH SERVICE depuis la dernière compilation Android.',
+      url: APP_APK_URL
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(APP_APK_URL);
+      popup({ type: 'success', title: 'Lien prêt à partager', message: 'Le lien des dernières compilations APK a été copié.' });
+    } catch (_) {
+      popup({
+        type: 'info',
+        title: 'Partager NOUH-TECH',
+        message: 'Le partage automatique n’est pas disponible. Ouvrez les compilations Android et téléchargez l’artefact APK de la dernière exécution réussie.',
+        actions: [{ label: 'Ouvrir les compilations', href: APP_APK_URL, primary: true }]
+      });
+    }
+  }
+
   function buildNavigation() {
     const authPage = document.body.classList.contains('nt-auth-page') || Boolean($('.auth-wrapper'));
     const isDocument = location.pathname === '/document.html';
@@ -205,6 +252,10 @@
       link.appendChild(label);
       moreGrid.appendChild(link);
     });
+    moreGrid.append(
+      makeAppAction('Mise à jour de l’application', 'update'),
+      makeAppAction('Partager l’APK', 'share', shareApp)
+    );
     const closeMore = () => {
       layer.hidden = true;
       document.body.classList.remove('nt-menu-open');
