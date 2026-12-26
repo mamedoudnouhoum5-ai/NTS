@@ -69,7 +69,13 @@ test('catalogue services : pages publiques et formulaire consomment la liste act
   assert.match(adminHtml, /id="services-admin-list"/);
   assert.match(adminHtml, /id="service-edit-form"/);
   assert.match(adminHtml, /id="service-remove-image"/);
+  assert.match(adminHtml, /id="service-category-filter"[\s\S]*value="tv"[\s\S]*value="digital"/);
+  assert.doesNotMatch(adminHtml, /id="service-search"|id="service-sort"|id="service-show-all"/);
   assert.match(admin, /card\.addEventListener\('click', \(\) => showServiceEditor\(item\)\)/);
+  assert.match(admin, /servicePageCategory = \(item\) => item\.category === 'tv' \? 'tv' : 'digital'/);
+  assert.match(admin, /nt-service-admin-category/);
+  assert.doesNotMatch(admin, /service-search|service-sort|service-show-all/);
+  assert.match(admin, /preview\.src = item\.imageUrl \|\| '\/logo\.webp'/);
   assert.match(admin, /comment: editor\.elements\.comment\.value/);
   assert.match(client, /comment\.textContent = service\.comment/);
   assert.match(client, /api\/services\/\$\{encodeURIComponent\(service\.id\)\}\/view/);
@@ -78,7 +84,8 @@ test('catalogue services : pages publiques et formulaire consomment la liste act
   assert.match(adminHtml, /id="service-stats-body"/);
   assert.match(adminHtml, /Services les plus consultés/);
   assert.match(admin, /api\/admin\/services\/stats/);
-  assert.match(admin, /if \(!serviceItems\.length\)\s*\{[\s\S]*await loadServices\(\)/);
+  assert.match(admin, /tab\.dataset\.target === 'services-panel'\)\s*\{\s*loadServices\(\)/);
+  assert.doesNotMatch(admin, /nt-service-edit-existing'\);\s*existingServices\?\.addEventListener\('toggle'/);
   assert.doesNotMatch(read('public/js/v611.js'), /\/api\/(?:profile\/preferences|profile\/search|admin\/search)/);
   assert.doesNotMatch(read('public/sitemap.xml'), /localhost/);
 });
