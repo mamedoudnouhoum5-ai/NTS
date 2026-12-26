@@ -56,7 +56,7 @@ Publication de l'App d'abord, site vitrine ensuite : mettre le serveur en ligne 
 
 ### Application mobile seule (APK Android, Capacitor)
 
-L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK sur la page d’accueil du serveur (`server.url` → `/index.html`), sans embarquer le site vitrine. Le menu « Plus » propose l’accès aux compilations APK pour une mise à jour manuelle ainsi que le partage du lien. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
+L'application mobile seule est préparée avec **Capacitor** : `capacitor.config.json` fait démarrer l'APK sur la page d’accueil du serveur (`server.url` → `/index.html`), sans embarquer le site vitrine. Dans le menu « Plus », « Mise à jour » ouvre le téléchargement du dernier APK signé publié ; Android demande de confirmer son installation. « Partager l’APK » partage ou copie le même lien permanent. Le projet Android est dans `android/` (identifiant `com.nouhtech.service`, nom « NOUH-TECH »).
 
 1. Mettre le serveur en ligne sur Render ; vérifier que l'adresse du service correspond à `server.url` dans `capacitor.config.json` (adapter si Render donne une autre URL).
 2. Générer la clé de signature **une seule fois** et la garder précieusement (perdue = impossible de mettre à jour l'App). Deux méthodes :
@@ -82,7 +82,7 @@ L'application mobile seule est préparée avec **Capacitor** : `capacitor.config
    ```
 
 3. Méthode ordinateur uniquement : dans GitHub (**Settings → Secrets and variables → Actions**), créer les secrets `ANDROID_KEYSTORE_BASE64` (le contenu base64 ci-dessus), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`nouhtech`), `ANDROID_KEY_PASSWORD`. Ne jamais committer le fichier `.keystore` (il est dans `.gitignore`).
-4. Le workflow `.github/workflows/build-android.yml` construit un APK à chaque push sur `main` ou sur la branche de travail Manus. Dans le menu « Plus », « Mise à jour » ouvre les compilations de `main` : télécharger l’artefact `nouh-tech-android` de la dernière exécution réussie. Les artefacts restent disponibles 90 jours. Sans secrets de signature, seul un APK de test (debug) est produit ; il ne peut pas remplacer une installation de release.
+4. Le workflow `.github/workflows/build-android.yml` construit un APK à chaque push sur `main` ou sur la branche de travail Manus. Sur `main`, il publie l’APK signé dans une GitHub Release, à l’adresse permanente `https://github.com/mamedoudnouhoum5-ai/NTS/releases/latest/download/NOUH-TECH.apk`. Le menu « Plus » utilise ce lien pour le téléchargement et le partage. L’installation de la mise à jour reste manuelle et nécessite la confirmation Android. Sans secrets de signature, seul un APK de test (debug) est produit en artefact temporaire ; il n’est jamais publié comme version installable.
 5. Distribuer l'APK aux clients (téléchargement direct) ou le publier plus tard sur le Play Store.
 
 Build local (avec le SDK Android installé) : `npm ci && npx cap sync android && cd android && ./gradlew assembleRelease`.

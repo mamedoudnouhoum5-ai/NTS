@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_APK_URL = 'https://github.com/mamedoudnouhoum5-ai/NTS/actions/workflows/build-android.yml?query=branch%3Amain';
+  const APP_APK_URL = 'https://github.com/mamedoudnouhoum5-ai/NTS/releases/latest/download/NOUH-TECH.apk';
 
   // Écran de démarrage local : ne jamais afficher la page technique du fournisseur pendant le chargement.
   const bootSplash = document.createElement('div');
@@ -192,7 +192,7 @@
     event.preventDefault();
     const shareData = {
       title: 'NOUH-TECH SERVICE',
-      text: 'Téléchargez l’application NOUH-TECH SERVICE depuis la dernière compilation Android.',
+      text: 'Téléchargez l’application NOUH-TECH SERVICE.',
       url: APP_APK_URL
     };
     if (navigator.share) {
@@ -205,13 +205,13 @@
     }
     try {
       await navigator.clipboard.writeText(APP_APK_URL);
-      popup({ type: 'success', title: 'Lien prêt à partager', message: 'Le lien des dernières compilations APK a été copié.' });
+      popup({ type: 'success', title: 'Lien prêt à partager', message: 'Le lien de téléchargement de l’APK a été copié.' });
     } catch (_) {
       popup({
         type: 'info',
         title: 'Partager NOUH-TECH',
-        message: 'Le partage automatique n’est pas disponible. Ouvrez les compilations Android et téléchargez l’artefact APK de la dernière exécution réussie.',
-        actions: [{ label: 'Ouvrir les compilations', href: APP_APK_URL, primary: true }]
+        message: 'Le partage automatique n’est pas disponible. Ouvrez le lien pour télécharger et installer manuellement l’APK.',
+        actions: [{ label: 'Télécharger l’APK', href: APP_APK_URL, primary: true }]
       });
     }
   }

@@ -60,7 +60,7 @@ test('le manifeste démarre sur le thème sombre', () => {
   assert.equal(manifest.background_color, '#0d1422');
 });
 
-test('configuration App d’abord : la PWA démarre sur la page d’accueil', () => {
+test('configuration App d’abord : la PWA démarre sur l’accueil sans changer son identité existante', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
   assert.equal(manifest.id, '/services1.html');
   assert.equal(manifest.start_url, '/index.html');

@@ -62,14 +62,19 @@ test('application mobile seule : le workflow GitHub Actions construit un APK té
   assert.match(workflow, /assembleRelease/);
   assert.match(workflow, /upload-artifact/);
   assert.match(workflow, /ANDROID_KEYSTORE_BASE64/);
+  assert.match(workflow, /publish-release:[\s\S]*?permissions:\s+contents: write/);
+  assert.match(workflow, /needs\.build-apk\.outputs\.signed == 'true'/);
+  assert.match(workflow, /gh release create/);
+  assert.match(workflow, /NOUH-TECH\.apk/);
 });
 
-test('application mobile seule : le menu donne accès aux actions manuelles APK', () => {
+test('application mobile seule : le menu donne accès au téléchargement direct et partage de l’APK', () => {
   const app = read('public/js/app.js');
   assert.match(app, /Mise à jour de l’application/);
   assert.match(app, /Partager l’APK/);
   assert.match(app, /navigator\.share/);
-  assert.match(app, /actions\/workflows\/build-android\.yml/);
+  assert.match(app, /releases\/latest\/download\/NOUH-TECH\.apk/);
+  assert.match(app, /navigator\.clipboard\.writeText\(APP_APK_URL\)/);
 });
 
 test('application mobile seule : la signature de release reste hors du dépôt', () => {

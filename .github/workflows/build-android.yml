@@ -20,6 +20,8 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -48,7 +50,9 @@ jobs:
         run: npx cap sync android
 
       - name: Préparer la signature de release
+        id: signing
         run: |
+          echo "signed=false" >> "$GITHUB_OUTPUT"
           if [ -f signing/release.keystore.enc ] && [ -n "$SIGNING_BACKUP_PASSPHRASE" ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
               -in signing/release.keystore.enc -out android/release.keystore \
@@ -72,6 +76,9 @@ jobs:
           else
             echo "Aucun secret de signature : build de test (debug) uniquement."
           fi
+          if [ -f android/keystore.properties ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
         env:
           SIGNING_BACKUP_PASSPHRASE: ${{ secrets.SIGNING_BACKUP_PASSPHRASE }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -88,12 +95,42 @@ jobs:
             ./gradlew assembleDebug
           fi
 
+      - name: Préparer l'APK pour le téléchargement
+        run: |
+          mkdir -p dist
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk dist/NOUH-TECH.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/NOUH-TECH-debug.apk
+          fi
+
       - name: Publier l'APK en artefact téléchargeable
         uses: actions/upload-artifact@v4
         with:
           name: nouh-tech-android
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/apk/debug/*.apk
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 90
+
+  publish-release:
+    if: github.ref == 'refs/heads/main' && needs.build-apk.outputs.signed == 'true'
+    needs: build-apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Télécharger l'APK signé
+        uses: actions/download-artifact@v4
+        with:
+          name: nouh-tech-android
+          path: dist
+
+      - name: Publier l'APK dans une GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            "dist/NOUH-TECH.apk#NOUH-TECH.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "NOUH-TECH Android ${GITHUB_RUN_NUMBER}" \
+            --notes "APK Android signé généré depuis la branche main."
